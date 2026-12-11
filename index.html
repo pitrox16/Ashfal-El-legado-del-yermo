@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ASHFAL: El Legado del Yermo · Versión 55</title>
+<title>ASHFAL: El Legado del Yermo · Versión 68</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -613,7 +613,7 @@ const Game={
   const classKey=document.getElementById("classInput").value,originKey=document.getElementById("originInput").value;
   const difficulty=document.getElementById("difficultyInput").value;
   const seed=(document.getElementById("seedInput").value.trim()||`YERMO-${Math.random().toString(36).slice(2,8)}`).slice(0,32).toUpperCase();
-  const p={name:document.getElementById("nameInput").value.trim()||"Superviviente",classKey,origin:originKey,difficulty,level:1,xp:0,nextXp:100,hp:110,maxHp:110,ap:7,maxAp:7,baseMaxAp:7,rad:0,radRes:0,scrap:35,stats:{FUE:1,PER:1,AGI:1,ING:1,SUE:1},points:0,talent:0,talents:{},weapon:"pistol",armor:"armor",armorDurability:100,inv:{medkit:1,ration:2,radx:1,grenade:0,scrap:4,electronics:1,chemicals:1,alloy:0,water:2,lantern:1},traits,statuses:[],hunger:100,thirst:100,fatigue:0,hasLantern:false,drugLast:0,withdrawal:false,usedStimulants:false,sanity:100,mutations:[],mutTier:0,injuries:{legs:0,arms:0}};
+  const p={name:document.getElementById("nameInput").value.trim()||"Superviviente",classKey,origin:originKey,difficulty,level:1,xp:0,nextXp:100,hp:110,maxHp:110,ap:7,maxAp:7,baseMaxAp:7,rad:0,radRes:0,scrap:35,stats:{FUE:1,PER:1,AGI:1,ING:1,SUE:1},points:0,talent:0,talents:{},weapon:"pistol",armor:"armor",armorDurability:100,inv:{medkit:1,ration:2,radx:1,grenade:0,scrap:4,electronics:1,chemicals:1,alloy:0,water:2},traits,statuses:[],hunger:100,thirst:100,fatigue:0,hasLantern:true,drugLast:0,withdrawal:false,usedStimulants:false,sanity:100,mutations:[],mutTier:0,injuries:{legs:0,arms:0}};
   const origin=DB.origins[originKey];
   for(const k in this.alloc)p.stats[k]+=this.alloc[k]||0;p.points=Math.max(0,this.allocPts-this.allocUsed());for(const k in this.alloc)this.alloc[k]=0;try{this.renderAlloc()}catch{}
   if(origin.scrap)p.scrap+=origin.scrap;if(origin.item)p.inv[origin.item]=(p.inv[origin.item]||0)+1;p.radRes=origin.radRes||0;
@@ -629,7 +629,7 @@ const Game={
  validate(s){
   if(!s?.player||!s?.world)throw Error("Partida inválida");
   const p=s.player,w=s.world;if(p.difficulty==="survival")p.difficulty="hard";else if(p.difficulty==="ironman")p.difficulty="survivor";p.difficulty||="normal";
-  p.stats||={FUE:3,PER:2,AGI:2,ING:1,SUE:1};p.inv||={};p.traits||=[];p.talents||={};p.statuses||=[];p.hunger??=100;p.thirst??=100;p.fatigue??=0;p.armorDurability??=100;p.hasLantern??=false;p.baseMaxAp??=p.maxAp||7;p.usedStimulants??=false;p.sanity??=100;p.mutations||=[];p.mutTier??=0;p.injuries||={legs:0,arms:0};w.bunker||={filters:80,generator:80,defenses:80,workbench:false,farm:false,lab:false};w.residents||=[];w.noise??=0;w.news||=[];w.journal||=[];w.radioLog||=[];w.lastRadioDay??=0;w.merchantDay??=0;w.stashes||={};w.ambushes||={};[p.weapon,p.armor,...Object.keys(p.inv)].forEach(k=>this.ensureVariant(k));
+  p.stats||={FUE:3,PER:2,AGI:2,ING:1,SUE:1};p.inv||={};p.traits||=[];p.talents||={};p.statuses||=[];p.hunger??=100;p.thirst??=100;p.fatigue??=0;p.armorDurability??=100;p.hasLantern=true;if(p.inv&&p.inv.lantern){p.scrap=(p.scrap||0)+45*p.inv.lantern;delete p.inv.lantern}p.baseMaxAp??=p.maxAp||7;p.usedStimulants??=false;p.sanity??=100;p.mutations||=[];p.mutTier??=0;p.injuries||={legs:0,arms:0};w.bunker||={filters:80,generator:80,defenses:80,workbench:false,farm:false,lab:false};w.residents||=[];w.noise??=0;w.news||=[];w.journal||=[];w.radioLog||=[];w.lastRadioDay??=0;w.merchantDay??=0;w.stashes||={};w.ambushes||={};[p.weapon,p.armor,...Object.keys(p.inv)].forEach(k=>this.ensureVariant(k));
   w.visited||=["bunker"];w.factions||={};w.events||=[];w.regions||={};w.choices||=[];w.bosses||=[];w.totalHours??=0;w.quests||=QUESTS.map((q,i)=>({id:"mq"+i,title:q[0],desc:q[1],loc:q[2],scrap:q[3],xp:q[4],active:i===0,done:false}));s.party||={active:[],recruited:{}};return s;
  },
  continueGame(){try{const raw=localStorage.getItem("ceniza_autosave");if(!raw)throw Error();this.state=this.validate(JSON.parse(raw));this.logLines=[];this.enter();this.toast("Partida cargada.")}catch{this.toast("No hay una partida automática válida.")}},
@@ -1018,7 +1018,6 @@ Game.inventoryView=function(){
    <aside class="cx-panel"><div class="cx-ph"><h3 class="cx-h2">01 // <em>EQUIPO</em></h3><span class="cx-ver">SYS.VER // 2.161</span></div>
     <button class="slot" onclick="Game.invSel('${p.weapon}')"><i>⚔</i><div style="min-width:0;flex:1"><div class="k">Arma</div><b>${esc(w.name)}</b><div class="m">${w.dmg[0]}–${w.dmg[1]} daño · ${w.acc}% precisión${w.crit?" · +"+w.crit+"% crít.":""}</div></div></button>
     <button class="slot" onclick="Game.invSel('${p.armor}')"><i>⬡</i><div style="min-width:0;flex:1"><div class="k">Armadura</div><b>${esc(a.name)}</b><div class="m">Defensa ${a.def||0} · Rad ${a.rad||0}% · Integridad ${p.armorDurability}%</div><div class="dur ${p.armorDurability<40?"low":""}"><i style="width:${p.armorDurability}%"></i></div></div></button>
-    <button class="slot" onclick="Game.invSel('lantern')"><i>☼</i><div style="min-width:0;flex:1"><div class="k">Herramienta</div><b>${p.hasLantern?"Linterna de campaña":"Sin linterna"}</b><div class="m">${p.hasLantern?"Sin penalización nocturna":"−12% de puntería de noche"}</div></div></button>
     <div class="cx-sec">SUPERVIVENCIA</div>
     ${gauge("Salud",p.hp/p.maxHp*100)}${gauge("Hambre",p.hunger)}${gauge("Sed",p.thirst)}${gauge("Radiación",p.rad,true)}${gauge("Cordura",p.sanity)}
     <div class="ix-quick"><button class="cx-btn" ${has("ration")?"":"disabled"} onclick="Game.use('ration')">Comer ración</button><button class="cx-btn" ${has("water")?"":"disabled"} onclick="Game.use('water')">Beber agua</button><button class="cx-btn" ${has("medkit")?"":"disabled"} onclick="Game.use('medkit')">Botiquín</button><button class="cx-btn" ${has("radx")?"":"disabled"} onclick="Game.use('radx')">Anti-rad</button></div>
@@ -1149,7 +1148,7 @@ const MERCH_POOL=[
  {want:{alloy:5,chemicals:2},give:"hazmat",qty:1},
  {want:{grenade:3},give:"shotgun",qty:1},
  {want:{electronics:8,alloy:8},give:"plasma",qty:1},
- {want:{medkit:2},give:"lantern",qty:1},
+ {want:{medkit:2},give:"medkit",qty:1},
  {want:{chemicals:5},give:"radx",qty:3},
  {want:{parts:6},give:"medkit",qty:3},
  {want:{alloy:3},give:"grenade",qty:3}
@@ -1347,7 +1346,7 @@ Game.radio=function(){
 /* vistas */
 Game.craftView=function(){
  const p=this.state.player,w=this.state.world,bench=w.bunker.workbench&&w.loc==="bunker"&&w.bunker.generator>0;
- const recipes=[["Botiquín","medkit",{chemicals:2,scrap:1}],["Granada","grenade",{chemicals:2,scrap:4}],["Rifle artesanal","rifle",{electronics:3,alloy:4,scrap:6}],["Traje NBQ","hazmat",{chemicals:4,alloy:3,scrap:5}],["Ración","ration",{scrap:2,chemicals:1}],["Anti-radiación","radx",{chemicals:3,electronics:1}],["Cañón de chatarra (arma improvisada)","scrapgun",{scrap:8,parts:4,electronics:1},true],["Traje antirradiación remendado","leadsuit",{parts:5,alloy:2,chemicals:2,scrap:6},true]];
+ const recipes=[["Botiquín","medkit",{chemicals:2,scrap:1}],["Granada","grenade",{chemicals:2,scrap:4}],["Rifle artesanal","rifle",{electronics:3,alloy:4,scrap:6}],["Traje NBQ","hazmat",{chemicals:4,alloy:3,scrap:5}],["Anti-radiación","radx",{chemicals:3,electronics:1}],["Cañón de chatarra (arma improvisada)","scrapgun",{scrap:8,parts:4,electronics:1},true],["Traje antirradiación remendado","leadsuit",{parts:5,alloy:2,chemicals:2,scrap:6},true]];
  return `<div class="grid lg:grid-cols-2 gap-3"><section class="panel p-4"><h2 class="font-display text-2xl">TALLER</h2><p class="text-[10px] text-slate-400">Consume los materiales de tu mochila. Las recetas con ⚙ requieren la mesa de trabajo del Búnker 7 con energía.</p>${recipes.map(([n,id,req,needBench])=>`<div class="flex flex-wrap justify-between items-center gap-2 border-b border-emerald-950 py-2"><div><b class="text-xs">${n}${needBench?" ⚙":""}</b><div class="text-[9px] text-slate-400">${Object.entries(req).map(([k,v])=>`${DB.items[k].name} ${p.inv[k]||0}/${v}`).join(" · ")}</div></div><button class="action" ${needBench&&!bench?"disabled":""} onclick='Game.craft("${id}",${JSON.stringify(req)})'>Fabricar</button></div>`).join("")}</section><section class="panel p-4"><h3 class="font-display text-xl text-amber-300">RECURSOS</h3>${["scrap","electronics","chemicals","alloy","parts"].map(k=>`<div class="text-xs border-b border-emerald-950 py-2">${DB.items[k].name}: <b>${p.inv[k]||0}</b></div>`).join("")}<button class="action mt-3" onclick="Game.explore()">Buscar materiales</button></section></div>`;
 };
 Game.hallExtra=function(){
@@ -1392,7 +1391,7 @@ Game.baseView=function(){
  const bench=b.workbench&&here&&b.generator>0;
  const sys=[["filters","Filtros","Bajo 30, descansar aquí te contamina de radiación."],["generator","Generador","Da energía a radio, laboratorio y mesa. Bajo 20 se apaga."],["defenses","Defensas","Bajo 30, los saqueadores entran mientras duermes."]];
  const gauge=(k,n,d)=>{const v=Math.round(b[k]),c=v<30?"bad":v<60?"warn":"";return `<div class="gauge bs-g ${c}" title="${esc(d)}"><span>${n}</span><div class="t"><i style="width:${v}%"></i></div><b>${v}</b><button class="cx-btn bs-btn" ${here&&v<100?"":"disabled"} onclick="Game.repair('${k}')">Reparar ${this.repCost(20)}⚙</button></div>`};
- const recipes=[["Botiquín","medkit",{chemicals:2,scrap:1}],["Granada","grenade",{chemicals:2,scrap:4}],["Rifle artesanal","rifle",{electronics:3,alloy:4,scrap:6}],["Traje NBQ","hazmat",{chemicals:4,alloy:3,scrap:5}],["Ración","ration",{scrap:2,chemicals:1}],["Anti-radiación","radx",{chemicals:3,electronics:1}],["Cañón de chatarra","scrapgun",{scrap:8,parts:4,electronics:1},true],["Traje antirradiación remendado","leadsuit",{parts:5,alloy:2,chemicals:2,scrap:6},true]];
+ const recipes=[["Botiquín","medkit",{chemicals:2,scrap:1}],["Granada","grenade",{chemicals:2,scrap:4}],["Rifle artesanal","rifle",{electronics:3,alloy:4,scrap:6}],["Traje NBQ","hazmat",{chemicals:4,alloy:3,scrap:5}],["Anti-radiación","radx",{chemicals:3,electronics:1}],["Cañón de chatarra","scrapgun",{scrap:8,parts:4,electronics:1},true],["Traje antirradiación remendado","leadsuit",{parts:5,alloy:2,chemicals:2,scrap:6},true]];
  const roles=Game.ROLES;
  return `<div class="cx ix">
   <header class="cx-head"><div><h2 class="cx-title">BASE</h2><div class="cx-sub">Búnker 7 · ${here?"estás aquí":"estás fuera: viaja para reparar, construir y fabricar"}</div></div><div class="ix-chips"><div class="ix-chip"><span>Chatarra</span><b>${p.scrap} ⚙</b></div><div class="ix-chip"><span>Habitantes</span><b>${w.residents.length}/6</b></div></div></header>
@@ -1438,7 +1437,7 @@ Game.initDust=function(){
 
 
 /* ===== ASHFAL 12: BÚNKER, DIPLOMACIA, COMERCIO Y BALANCE ===== */
-const C12_MERCHANTS={market:{name:"Mercado del Cruce",type:"Mercado principal",factor:1.00,stock:["ration","water","medkit","radx","grenade","shotgun","rifle","armor","hazmat","lantern"]},camp:{name:"Puesto de Campamento Polvo",type:"Puesto de supervivientes",factor:1.22,stock:["ration","water","medkit","machete","pistol","armor"]},exile:{name:"Dispensario del Domo",type:"Comercio de los Exiliados",factor:1.12,stock:["medkit","radx","hazmat","water","ration"]}};
+const C12_MERCHANTS={market:{name:"Mercado del Cruce",type:"Mercado principal",factor:1.00,stock:["ration","water","medkit","radx","grenade","shotgun","rifle","armor","hazmat"]},camp:{name:"Puesto de Campamento Polvo",type:"Puesto de supervivientes",factor:1.22,stock:["ration","water","medkit","machete","pistol","armor"]},exile:{name:"Dispensario del Domo",type:"Comercio de los Exiliados",factor:1.12,stock:["medkit","radx","hazmat","water","ration"]}};
 Game.merchantAt=function(){return C12_MERCHANTS[this.state?.world?.loc]||null};
 Game.marketMult=function(){const m=this.merchantAt();if(!m)return 1;const w=this.state.world,controller=w.regions[this.state.world.loc]?.controller;return 1.7*m.factor*(controller==="syndicate"?.95:1)*(w.war.includes("syndicate")?1.15:1)};
 Game.factionAction=function(id,action){const w=this.state.world,p=this.state.player,rep=w.factions,n=rep[id]||0,fac=DB.factions.find(x=>x.id===id);if(!fac)return;
@@ -1749,7 +1748,7 @@ Object.assign(DB.items,{
 /* ---------- ECONOMÍA ---------- */
 const MATS=["scrap","chemicals","electronics","alloy","parts","relic","datacore"];
 const AFF={market:{},camp:{scrap:1.25,parts:1.25,electronics:.8,alloy:.9},exile:{chemicals:1.25,electronics:1.25,scrap:.8,relic:1.3,datacore:1.3}};
-const CAP={pistol:1,machete:1,shotgun:1,rifle:1,armor:1,hazmat:1,lantern:2,medkit:4,radx:4,grenade:3,ration:10,water:10};window.CAP=CAP;
+const CAP={pistol:1,machete:1,shotgun:1,rifle:1,armor:1,hazmat:1,medkit:4,radx:4,grenade:3,ration:10,water:10};window.CAP=CAP;
 const MK_EV=[
  {id:"thirst",name:"Escasez de agua",txt:"Los pozos se agotan: el agua y las raciones se disparan.",buy:{water:2.4,ration:1.5},cut:{water:.3}},
  {id:"rads",name:"Brote de radiación",txt:"Las nubes tóxicas llenan los dispensarios.",buy:{radx:2.2,medkit:1.4,hazmat:1.3}},
@@ -3122,7 +3121,7 @@ const G=Game;
  port:["e26","e15","e6","e12","e16"],crystal:["e28","e31","e29","e17","e27"],caverns:["e30","e31","e16","e17","e28"],
  apollo:["e33","e32","e19","e12","e11"],nexus:["e34","e35","e33","e20","e13"]};
  DB.locations.forEach(l=>{if(FOES[l.id])l.enemies=FOES[l.id].slice()})}
-const TW=64,TH=32,WH=46,N=44;
+const TW=64,TH=32,WH=46,N=88,NS=44,SC=(N/NS)*(N/NS);
 const T={GROUND:0,WALL:1,FLOOR:2,DOOR:3,ROCK:4,RUBBLE:5,ROAD:6,FENCE:7,CROP:8};
 const CONT={
  fridge:{n:"Nevera",ic:"🧊",loot:[["ration",.55],["water",.65],["ration",.25]]},
@@ -3148,8 +3147,8 @@ const Z={zone:null,locId:null,px:2.5,py:2.5,keys:{},path:null,pending:null,open:
 G.Zone=Z;
 
 /* ---------- generación del mapa por semilla + localización ---------- */
-function genSettlement(rng,kind){
- const m=new Array(N*N).fill(T.GROUND),obj={},ry=21,rx=18,F0=8,F1=35;
+function genSettlement0(rng,kind){
+ const N=NS,m=new Array(N*N).fill(T.GROUND),obj={},ry=21,rx=18,F0=8,F1=35;
  for(let x=0;x<N;x++){m[ry*N+x]=T.ROAD;m[(ry+1)*N+x]=T.ROAD;m[x*N+rx]=T.ROAD;m[x*N+rx+1]=T.ROAD}
  for(let i=F0;i<=F1;i++){for(const[x,y]of[[i,F0],[i,F1],[F0,i],[F1,i]])if(m[y*N+x]!==T.ROAD)m[y*N+x]=T.FENCE}
  const H=[{x:11,y:10,w:7,h:6,own:true},{x:20,y:10,w:6,h:5},{x:28,y:10,w:6,h:6},{x:11,y:25,w:6,h:6},{x:20,y:26,w:7,h:6},{x:29,y:25,w:5,h:6}];
@@ -3167,6 +3166,17 @@ function genSettlement(rng,kind){
  for(let k=0;k<40;k++){const x=Math.floor(rng()*N),y=Math.floor(rng()*N);if((x<F0-1||x>F1+1||y<F0-1||y>F1+1)&&m[y*N+x]===T.GROUND)m[y*N+x]=rng()<.5?T.ROCK:T.RUBBLE}
  return{m,obj,rooms:H,spawn:{x:2.5,y:ry+1},ry,rx,settle:true,camp:kind==="camp",fence:[F0,F1]};
 }
+function genSettlement(rng,kind){
+ const b=genSettlement0(rng,kind),off=(N-NS)/2,m=new Array(N*N).fill(T.GROUND),obj={};
+ for(let y=0;y<NS;y++)for(let x=0;x<NS;x++)m[(y+off)*N+x+off]=b.m[y*NS+x];
+ for(const i in b.obj){const x=i%NS,y=(i/NS)|0;obj[(y+off)*N+x+off]=b.obj[i]}
+ const ry=b.ry+off,rx=b.rx+off,F0=b.fence[0]+off,F1=b.fence[1]+off;
+ b.rooms.forEach(r=>{r.x+=off;r.y+=off;if(r.door){r.door.x+=off;r.door.y+=off}});
+ for(let x=0;x<N;x++){if(m[ry*N+x]===T.GROUND)m[ry*N+x]=T.ROAD;if(m[(ry+1)*N+x]===T.GROUND)m[(ry+1)*N+x]=T.ROAD}
+ for(let y=0;y<N;y++){if(m[y*N+rx]===T.GROUND)m[y*N+rx]=T.ROAD;if(m[y*N+rx+1]===T.GROUND)m[y*N+rx+1]=T.ROAD}
+ for(let k=0;k<160;k++){const x=Math.floor(rng()*N),y=Math.floor(rng()*N);if((x<F0-1||x>F1+1||y<F0-1||y>F1+1)&&m[y*N+x]===T.GROUND)m[y*N+x]=rng()<.5?T.ROCK:T.RUBBLE}
+ return{m,obj,rooms:b.rooms,spawn:{x:2.5,y:ry+1},ry,rx,settle:true,camp:b.camp,fence:[F0,F1]};
+}
 function gen(seedStr,kind){
  const rng=makeRng(hashSeed(seedStr));
  if(kind)return genSettlement(rng,kind);
@@ -3175,7 +3185,7 @@ function gen(seedStr,kind){
  const rx=12+Math.floor(rng()*(N-24));
  for(let x=0;x<N;x++){m[ry*N+x]=T.ROAD;m[(ry+1)*N+x]=T.ROAD;m[x*N+rx]=T.ROAD;m[x*N+rx+1]=T.ROAD}
  let tries=0;
- while(rooms.length<5&&tries<300){tries++;
+ while(rooms.length<16&&tries<1500){tries++;
   const w=6+Math.floor(rng()*5),h=5+Math.floor(rng()*4);
   const x0=2+Math.floor(rng()*(N-w-4)),y0=2+Math.floor(rng()*(N-h-4));
   if(y0<=ry+3&&y0+h>=ry-2)continue;
@@ -3204,10 +3214,10 @@ function gen(seedStr,kind){
   const kinds=["fridge","cabinet","tools","shelf","locker","shelf","fridge"],n=2+Math.floor(rng()*3);
   for(let k=0;k<n&&spots.length;k++){const i=spots.splice(Math.floor(rng()*spots.length),1)[0];obj[i]={k:choose(rng,kinds)}}
  });
- for(let k=0;k<4;k++){const x=4+Math.floor(rng()*(N-8)),i=(ry+(rng()<.5?0:1))*N+x;if(!obj[i]&&Math.abs(x-rx)>2)obj[i]={k:"car"}}
- for(let k=0;k<3;k++){const y=4+Math.floor(rng()*(N-8)),i=y*N+rx+(rng()<.5?0:1);if(!obj[i]&&Math.abs(y-ry)>2)obj[i]={k:"car"}}
- for(let k=0;k<70;k++){const i=Math.floor(rng()*N*N);if(m[i]===T.GROUND&&!obj[i])m[i]=rng()<.45?T.ROCK:T.RUBBLE}
- for(let k=0;k<5;k++){const i=Math.floor(rng()*N*N);if(m[i]===T.GROUND&&!obj[i])obj[i]={k:"crate"}}
+ for(let k=0;k<14;k++){const x=4+Math.floor(rng()*(N-8)),i=(ry+(rng()<.5?0:1))*N+x;if(!obj[i]&&Math.abs(x-rx)>2)obj[i]={k:"car"}}
+ for(let k=0;k<10;k++){const y=4+Math.floor(rng()*(N-8)),i=y*N+rx+(rng()<.5?0:1);if(!obj[i]&&Math.abs(y-ry)>2)obj[i]={k:"car"}}
+ for(let k=0;k<70*SC;k++){const i=Math.floor(rng()*N*N);if(m[i]===T.GROUND&&!obj[i])m[i]=rng()<.45?T.ROCK:T.RUBBLE}
+ for(let k=0;k<18;k++){const i=Math.floor(rng()*N*N);if(m[i]===T.GROUND&&!obj[i])obj[i]={k:"crate"}}
  const spawn={x:2.5,y:ry+1};for(const xx of[0,1,2,3,N-1,N-2]){delete obj[ry*N+xx];delete obj[(ry+1)*N+xx];delete obj[xx*N+rx];delete obj[xx*N+rx+1]}
  {let px=5+Math.floor(rng()*6),py=ry-1;while(px<N-2&&(m[py*N+px]!==T.GROUND||obj[py*N+px]))px++;if(m[py*N+px]===T.GROUND)obj[py*N+px]={k:"poi"}}
  // quitar contenedores inaccesibles
@@ -3220,7 +3230,7 @@ const walkable=(x,y)=>{if(x<0||y<0||x>=N||y>=N)return false;const i=y*N+x;return
 const blocksSight=i=>{const t=Z.zone.m[i];return t===T.WALL||t===T.ROCK};
 
 /* ---------- estado guardado en la partida ---------- */
-function zs(){const w=G.state.world;w.zones||={};return w.zones[w.loc]||={opened:{}}}
+function zs(){const w=G.state.world;w.zones||={};const z=w.zones[w.loc]||={opened:{}};if(z.n!==N){z.opened={};z.od={};z.cy={};z.n=N}return z}
 function ensure(){
  const w=G.state.world;
  if(Z.locId===w.loc&&Z.zone)return;
@@ -3230,18 +3240,22 @@ function ensure(){
  CONT.poi.n=G.loc().id==="bunker"?"Mercado del asentamiento":G.loc().id==="market"?"Mercaderes del Cruce":"Gente del lugar";
  spawnEnemies();
 }
+/* los contenedores se rellenan cada 3 días de juego */
+function expireCont(i){const s=zs(),day=G.state.world.day;s.od||={};s.cy||={};
+ if(s.opened[i]){if(s.od[i]==null)s.od[i]=day;if(day-s.od[i]>=3){delete s.opened[i];s.cy[i]=(s.cy[i]||0)+1;delete s.od[i]}}}
 function lootOf(i){
- const s=zs();if(s.opened[i])return s.opened[i];
- const o=Z.zone.obj[i];if(!CONT[o.k].loot.length)return[];const rng=makeRng(hashSeed(G.state.world.seed+"|"+G.state.world.loc+"|c"+i));
+ const s=zs(),day=G.state.world.day;expireCont(i);
+ if(s.opened[i])return s.opened[i];
+ const o=Z.zone.obj[i];if(!CONT[o.k].loot.length)return[];const rng=makeRng(hashSeed(G.state.world.seed+"|"+G.state.world.loc+"|c"+i+(s.cy[i]?"|r"+s.cy[i]:"")));
  const harsh=["hard","survivor"].includes(G.state.player.difficulty)?.8:1,out=[];
  CONT[o.k].loot.forEach(([id,ch])=>{if(rng()<ch*harsh){if(id==="$")out.push({id:"$",n:3+Math.floor(rng()*10)});else{let f=id;if(window.ITEMV&&window.ITEMKIND(id)&&/weapon|armor/.test(ITEMKIND(id)))f=ITEMV(id,RARROLL(rng()));out.push({id:f,n:1})}}});
- return s.opened[i]=out;
+ s.od[i]=day;return s.opened[i]=out;
 }
 
 /* ---------- visión ---------- */
 function visionR(){
  const p=G.state.player,h=G.state.world.hour,night=h>=21||h<5,dusk=(h>=18&&h<21)||(h>=5&&h<7);
- let r=7+p.stats.PER*.5;if(night&&!p.hasLantern&&!(G.hasMut&&G.hasMut("nightEyes")))r*=.5;else if(dusk)r*=.8;
+ let r=7+p.stats.PER*.5;if(night&&!(G.hasMut&&G.hasMut("nightEyes")))r*=.75;else if(dusk)r*=.8;
  return Math.min(14,r);
 }
 function computeVis(){
@@ -3370,10 +3384,10 @@ function buildGround(){
   diamond(c,x,y,col,0,.6);
  }
  // manchas grandes de arena y tierra oscura
- for(let k=0;k<90;k++){const u=rng()*N,v=rng()*N,t=at(Math.floor(u),Math.floor(v));if(t===T.FLOOR||t===T.WALL)continue;const[sx,sy]=iso(u,v);
+ for(let k=0;k<90*SC;k++){const u=rng()*N,v=rng()*N,t=at(Math.floor(u),Math.floor(v));if(t===T.FLOOR||t===T.WALL)continue;const[sx,sy]=iso(u,v);
   c.fillStyle=rng()<.5?"rgba(150,120,80,.10)":"rgba(30,20,10,.10)";c.beginPath();c.ellipse(sx,sy,20+rng()*50,8+rng()*20,0,0,7);c.fill()}
  // detalles: guijarros, grietas, matojos, ondas de arena
- for(let k=0;k<1400;k++){
+ for(let k=0;k<1400*SC;k++){
   const u=rng()*N,v=rng()*N,t=at(Math.floor(u),Math.floor(v));const[sx,sy]=iso(u,v),r=rng();
   if(t===T.GROUND||t===T.RUBBLE){
    if(r<.35){c.fillStyle=rng()<.5?"rgba(40,30,20,.55)":"rgba(160,135,95,.5)";c.beginPath();c.ellipse(sx,sy,1+rng()*2.5,1+rng()*1.2,0,0,7);c.fill()}
@@ -3408,32 +3422,32 @@ function buildGround(){
   for(let q=0;q<3;q++){const[a1,b1]=iso(x+(q+.5)/3,y),[a2,b2]=iso(x+(q+.5)/3,y+1);c.strokeStyle="rgba(25,18,8,.6)";c.lineWidth=3;c.beginPath();c.moveTo(a1,b1);c.lineTo(a2,b2);c.stroke()}}
 
  // dunas: ondas largas de arena con luz y sombra
- if(!z.settle)for(let k=0;k<70;k++){const u=rng()*N,v=rng()*N,t=at(Math.floor(u),Math.floor(v));if(t!==T.GROUND)continue;const[sx,sy]=iso(u,v),L=24+rng()*50;
+ if(!z.settle)for(let k=0;k<70*SC;k++){const u=rng()*N,v=rng()*N,t=at(Math.floor(u),Math.floor(v));if(t!==T.GROUND)continue;const[sx,sy]=iso(u,v),L=24+rng()*50;
   c.lineCap="round";c.strokeStyle="rgba(30,18,8,.13)";c.lineWidth=3;c.beginPath();c.moveTo(sx-L,sy+2);c.quadraticCurveTo(sx,sy-L*.18+3,sx+L,sy+2);c.stroke();
   c.strokeStyle="rgba(235,200,140,.16)";c.lineWidth=2;c.beginPath();c.moveTo(sx-L,sy-1);c.quadraticCurveTo(sx,sy-L*.18,sx+L,sy-1);c.stroke()}
  // tierra agrietada
- if(!z.settle)for(let k=0;k<26;k++){const u=rng()*N,v=rng()*N,t=at(Math.floor(u),Math.floor(v));if(t!==T.GROUND)continue;const[sx,sy]=iso(u,v),R=14+rng()*22;
+ if(!z.settle)for(let k=0;k<26*SC;k++){const u=rng()*N,v=rng()*N,t=at(Math.floor(u),Math.floor(v));if(t!==T.GROUND)continue;const[sx,sy]=iso(u,v),R=14+rng()*22;
   c.strokeStyle="rgba(20,12,6,.5)";c.lineWidth=1;
   for(let q=0;q<7;q++){const a=q/7*6.283+rng()*.5;let px=sx,py=sy;c.beginPath();c.moveTo(px,py);for(let s=0;s<3;s++){px+=Math.cos(a+rng()*.8-.4)*R/3;py+=Math.sin(a+rng()*.8-.4)*R/6;c.lineTo(px,py)}c.stroke()}
   c.beginPath();c.ellipse(sx,sy,R*.55,R*.26,0,0,7);c.stroke()}
  // manchas de aceite y charcos
- for(let k=0;k<16;k++){const u=rng()*N,v=rng()*N,t=at(Math.floor(u),Math.floor(v));if(t!==T.GROUND&&t!==T.ROAD)continue;const[sx,sy]=iso(u,v),R=7+rng()*13,oil=rng()<.6;
+ for(let k=0;k<16*SC;k++){const u=rng()*N,v=rng()*N,t=at(Math.floor(u),Math.floor(v));if(t!==T.GROUND&&t!==T.ROAD)continue;const[sx,sy]=iso(u,v),R=7+rng()*13,oil=rng()<.6;
   c.fillStyle=oil?"rgba(8,6,5,.55)":"rgba(40,60,70,.5)";c.beginPath();c.ellipse(sx,sy,R,R*.45,0,0,7);c.fill();
   c.fillStyle=oil?"rgba(120,70,150,.25)":"rgba(170,200,220,.28)";c.beginPath();c.ellipse(sx-R*.2,sy-R*.1,R*.45,R*.16,0,0,7);c.fill()}
  // huesos y chatarra suelta
- for(let k=0;k<22;k++){const u=rng()*N,v=rng()*N,t=at(Math.floor(u),Math.floor(v));if(t!==T.GROUND&&t!==T.RUBBLE)continue;const[sx,sy]=iso(u,v),r=rng();
+ for(let k=0;k<22*SC;k++){const u=rng()*N,v=rng()*N,t=at(Math.floor(u),Math.floor(v));if(t!==T.GROUND&&t!==T.RUBBLE)continue;const[sx,sy]=iso(u,v),r=rng();
   if(r<.4){c.strokeStyle="rgba(225,215,190,.75)";c.lineWidth=1.4;c.beginPath();for(let q=0;q<4;q++){c.moveTo(sx-6+q*3,sy);c.quadraticCurveTo(sx-5+q*3,sy-4,sx-3+q*3,sy)}c.stroke();c.beginPath();c.moveTo(sx-7,sy+1);c.lineTo(sx+7,sy+1);c.stroke()}
   else if(r<.7){c.fillStyle="#6a6258";c.beginPath();c.arc(sx,sy,3,0,7);c.fill();c.fillStyle="#1a1612";c.beginPath();c.arc(sx,sy,1.4,0,7);c.fill()} // neumático
   else{c.fillStyle="#7a4a2a";c.fillRect(sx-4,sy-1,8,3);c.fillStyle="#9a6a3a";c.fillRect(sx-4,sy-1,8,1)}}
  // matojos secos con volumen
- for(let k=0;k<240;k++){const u=rng()*N,v=rng()*N,t=at(Math.floor(u),Math.floor(v));if(t!==T.GROUND)continue;const[sx,sy]=iso(u,v),n=3+Math.floor(rng()*4);
+ for(let k=0;k<240*SC;k++){const u=rng()*N,v=rng()*N,t=at(Math.floor(u),Math.floor(v));if(t!==T.GROUND)continue;const[sx,sy]=iso(u,v),n=3+Math.floor(rng()*4);
   c.lineCap="round";for(let q=0;q<n;q++){const a=-1.57+(q-n/2)*.35+rng()*.2,l=5+rng()*6;c.strokeStyle=q%2?"rgba(150,135,70,.9)":"rgba(105,100,52,.9)";c.lineWidth=1.2;c.beginPath();c.moveTo(sx,sy);c.lineTo(sx+Math.cos(a)*l,sy+Math.sin(a)*l);c.stroke()}}
  // huellas de neumáticos en las carreteras
  for(let x=2;x<N-2;x+=1){if(at(x,z.ry)===T.ROAD&&rng()<.5){const a=iso(x,z.ry+.3),b=iso(x+1,z.ry+.3),d=iso(x,z.ry+.7),e=iso(x+1,z.ry+.7);c.strokeStyle="rgba(10,8,6,.35)";c.lineWidth=2;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.moveTo(...d);c.lineTo(...e);c.stroke()}}
  for(let y=2;y<N-2;y+=1){if(at(z.rx,y)===T.ROAD&&rng()<.5){const a=iso(z.rx+.3,y),b=iso(z.rx+.3,y+1),d=iso(z.rx+.7,y),e=iso(z.rx+.7,y+1);c.strokeStyle="rgba(10,8,6,.35)";c.lineWidth=2;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.moveTo(...d);c.lineTo(...e);c.stroke()}}
  c.lineCap="butt";
  // grano fino sobre todo el suelo
- for(let k=0;k<5200;k++){const u=rng()*N,v=rng()*N,t=at(Math.floor(u),Math.floor(v));if(t===T.WALL)continue;const[sx,sy]=iso(u,v);c.fillStyle=rng()<.5?"rgba(0,0,0,.13)":"rgba(255,225,170,.07)";c.fillRect(sx,sy,1.5,1)}
+ for(let k=0;k<5200*SC;k++){const u=rng()*N,v=rng()*N,t=at(Math.floor(u),Math.floor(v));if(t===T.WALL)continue;const[sx,sy]=iso(u,v);c.fillStyle=rng()<.5?"rgba(0,0,0,.13)":"rgba(255,225,170,.07)";c.fillRect(sx,sy,1.5,1)}
  // oclusión ambiental junto a las paredes
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(z.m[y*N+x]!==T.WALL)continue;diamond(c,x,y,"rgba(0,0,0,.16)",0,7)}
  // sombras proyectadas (sol arriba a la izquierda)
@@ -3588,11 +3602,11 @@ function drawObj(c,x,y,i,o,done,z){
 function draw(){
  const cv=Z.canvas,c=Z.ctx,W=cv.width,H=cv.height,z=Z.zone,w=G.state.world;
  if(!Z.ground||Z.groundFor!==z)Z.ground=buildGround(),Z.groundFor=z;
- const[camx,camy]=iso(Z.px,Z.py);
+ const[camx,camy]=iso(Z.px,Z.py),zm=Z.zoom=Z.zoom||1.5;
  c.setTransform(1,0,0,1,0,0);c.fillStyle="#0b0a08";c.fillRect(0,0,W,H);
- c.setTransform(1,0,0,1,Math.round(W/2-camx),Math.round(H/2-camy));
+ c.setTransform(zm,0,0,zm,Math.round(W/2-camx*zm),Math.round(H/2-camy*zm));
  const pd=Z.px+Z.py,ptx=Math.floor(Z.px),pty=Math.floor(Z.py);
- const off=(sx,sy,m=1)=>sx<camx-W/2-TW*m||sx>camx+W/2+TW*m||sy<camy-H/2-TH*4*m||sy>camy+H/2+TH*2*m;
+ const off=(sx,sy,m=1)=>sx<camx-W/2/zm-TW*m||sx>camx+W/2/zm+TW*m||sy<camy-H/2/zm-TH*4*m||sy>camy+H/2/zm+TH*2*m;
  c.drawImage(Z.ground.cv,-Z.ground.ox,-Z.ground.oy);
  // niebla en el suelo
  for(const unseen of[false,true]){c.beginPath();
@@ -3623,6 +3637,7 @@ function draw(){
   if(i===-1){drawPlayer(c);continue}
   if(i<=-1000){const r=z.rooms[-1000-i],behind=pd<d&&ptx>=r.x-4&&pty>=r.y-4&&ptx<=r.x+r.w&&pty<=r.y+r.h;drawRoof(c,r,z,behind?.35:r._vis?1:.45);continue}
   if(i<=-2){const e=Z.enemies[-2-i];if(e.friendly||!(G.Sprites&&(()=>{const[qx,qy]=iso(e.x,e.y);return G.Sprites.drawMapEnemy(c,e,qx,qy)})()))drawPerson(c,e.x,e.y,e.friendly?"#4f6a52":e.stun>0?"#4a3a3a":"#7a2a1e",e.friendly?"#d9b38a":"#b89a7a",e.moving,e.state==="chase",e.friendly?"npc":"foe",e.sid!=null?e.sid:[...String(e.name)].reduce((s,ch)=>(s*31+ch.charCodeAt(0))|0,7));
+   if(!e.friendly&&e.state==="chase"){const[nx,ny]=iso(e.x,e.y);c.save();c.beginPath();c.arc(nx,ny-70,9,0,7);c.fillStyle="#b3261a";c.fill();c.lineWidth=2;c.strokeStyle="#ffd9cc";c.stroke();c.font="bold 12px monospace";c.textAlign="center";c.fillStyle="#fff";c.fillText(e.grp||1,nx,ny-66);c.restore()}
    if(Math.hypot(e.x-Z.px,e.y-Z.py)<4){const[ex,ey]=iso(e.x,e.y);c.font="bold 10px monospace";c.textAlign="center";c.fillStyle=e.friendly?"#cfe3b0":"#ff8a6a";c.fillText(e.name,ex,ey-54)}continue}
   const x=i%N,y=(i/N)|0,t=z.m[i];const[sx,sy]=iso(x,y);
   if(off(sx,sy,2))continue;
@@ -3633,7 +3648,7 @@ function draw(){
    drawWall(c,x,y,i,z,front,10);if(dim)c.globalAlpha=.4;
   }else if(t===T.FENCE)drawFence(c,x,y,z);
   else if(t===T.ROCK){if(!z.settle&&hsh(i)%3===0)drawTree(c,x,y,i);else drawRock(c,x,y,i)}
-  if(z.obj[i]){const o=z.obj[i],done=!!(CONT[o.k].loot.length&&zs().opened[i]&&!zs().opened[i].length);
+  if(z.obj[i]){const o=z.obj[i];expireCont(i);const done=!!(CONT[o.k].loot.length&&zs().opened[i]&&!zs().opened[i].length);
    drawObj(c,x,y,i,o,done,z);
    const near=nearestDist(i)<1.8||Z.hover===i;
    if(near&&Z.vis[i]){c.globalAlpha=1;c.font="16px serif";c.textAlign="center";c.fillText(CONT[o.k].ic,sx,sy-20);
@@ -3642,7 +3657,7 @@ function draw(){
  }
  // luz / noche
  c.setTransform(1,0,0,1,0,0);
- const h=w.hour,night=h>=21||h<5,dusk=(h>=18&&h<21)||(h>=5&&h<7),R=visionR()*TW*.55;
+ const h=w.hour,night=h>=21||h<5,dusk=(h>=18&&h<21)||(h>=5&&h<7),R=visionR()*TW*.55*zm;
  const gr=c.createRadialGradient(W/2,H/2-10,R*.35,W/2,H/2,R*1.4);
  const a=night?.82:dusk?.5:.22;gr.addColorStop(0,night&&G.state.player.hasLantern?"rgba(255,170,60,.06)":"rgba(0,0,0,0)");gr.addColorStop(1,`rgba(10,6,3,${a})`);
  c.fillStyle=gr;c.fillRect(0,0,W,H);
@@ -3651,8 +3666,8 @@ function draw(){
  {const hh=w.hour,dark=(hh>=21||hh<5)?1:(hh>=18&&hh<21)||(hh>=5&&hh<7)?.6:.3;
   if(!z._camps){z._camps=[];for(const ix in z.obj){const o=z.obj[ix];if(o&&o.k==="camp")z._camps.push(+ix)}}
   c.save();c.globalCompositeOperation="lighter";
-  for(const ix of z._camps){if(!Z.seen[ix])continue;const[ox2,oy2]=iso((ix%N)+.5,((ix/N)|0)+.5),X=ox2-camx+W/2,Y=oy2-camy+H/2-10;if(X<-200||X>W+200||Y<-200||Y>H+200)continue;
-   const fl=.85+Math.sin(performance.now()/110+ix)*.1,R2=130*fl,gg=c.createRadialGradient(X,Y,4,X,Y,R2);gg.addColorStop(0,"rgba(255,150,50,"+(.38*dark+.08)+")");gg.addColorStop(1,"rgba(255,90,20,0)");c.fillStyle=gg;c.fillRect(X-R2,Y-R2,R2*2,R2*2)}
+  for(const ix of z._camps){if(!Z.seen[ix])continue;const[ox2,oy2]=iso((ix%N)+.5,((ix/N)|0)+.5),X=(ox2-camx)*zm+W/2,Y=(oy2-camy)*zm+H/2-10*zm;if(X<-200||X>W+200||Y<-200||Y>H+200)continue;
+   const fl=.85+Math.sin(performance.now()/110+ix)*.1,R2=130*fl*zm,gg=c.createRadialGradient(X,Y,4,X,Y,R2);gg.addColorStop(0,"rgba(255,150,50,"+(.38*dark+.08)+")");gg.addColorStop(1,"rgba(255,90,20,0)");c.fillStyle=gg;c.fillRect(X-R2,Y-R2,R2*2,R2*2)}
   c.restore();
   if(!Z.dust){Z.dust=[];for(let k=0;k<46;k++)Z.dust.push({x:Math.random(),y:Math.random(),s:.4+Math.random()*1.2,v:.3+Math.random()*.7})}
   const tt=performance.now()/1000;c.fillStyle="rgba(235,200,150,.22)";
@@ -3666,14 +3681,15 @@ function draw(){
   c.textAlign="right";c.lineWidth=3;c.strokeStyle="rgba(0,0,0,.75)";c.strokeText(txt,156,y+10);c.fillText(txt,156,y+10);c.textAlign="left"});
  c.fillStyle="rgba(0,0,0,.55)";c.fillRect(W-120,10,110,20);c.fillStyle="#f2d79a";c.textAlign="right";
  {const hostile=(Z.enemies||[]).filter(e=>!e.friendly),ch=hostile.filter(e=>e.state==="chase");
+  Z.chaseN=ch.length;
   if(ch.length){const t=ch.length===1?"⚠ 1 ENEMIGO TE PERSIGUE":"⚠ "+ch.length+" ENEMIGOS TE PERSIGUEN",bw=Math.max(190,t.length*8+24),pulse=.65+Math.sin(performance.now()/180)*.15;
    c.fillStyle="rgba(120,20,10,"+pulse+")";c.fillRect(W/2-bw/2,10,bw,22);c.fillStyle="#ffd0c0";c.textAlign="center";c.fillText(t,W/2,25);
    // flechas en el borde para los perseguidores que quedan fuera de la pantalla
    const[cx,cy]=iso(Z.px,Z.py);
-   for(const e of ch){const[ex,ey]=iso(e.x,e.y),dx=ex-cx,dy=ey-cy;const px=W/2+dx,py=H/2+dy;if(px>24&&px<W-24&&py>40&&py<H-24)continue;
+   for(const e of ch){const[ex,ey]=iso(e.x,e.y),dx=ex-cx,dy=ey-cy;const px=W/2+dx*zm,py=H/2+dy*zm;if(px>24&&px<W-24&&py>40&&py<H-24)continue;
     const ang=Math.atan2(dy,dx),m=26,rx=Math.max(m,Math.min(W-m,W/2+Math.cos(ang)*1e4)),ry=Math.max(m+14,Math.min(H-m,H/2+Math.sin(ang)*1e4));
     const k=Math.min((W/2-m)/Math.abs(Math.cos(ang)||1e-6),(H/2-m-14)/Math.abs(Math.sin(ang)||1e-6)),ax=W/2+Math.cos(ang)*k,ay=H/2+Math.sin(ang)*k;
-    c.save();c.translate(ax,ay);c.rotate(ang);c.fillStyle="#ff5a3a";c.beginPath();c.moveTo(10,0);c.lineTo(-7,-7);c.lineTo(-7,7);c.closePath();c.fill();c.restore()}
+    c.save();c.translate(ax,ay);c.rotate(ang);c.fillStyle="#ff5a3a";c.beginPath();c.moveTo(10,0);c.lineTo(-7,-7);c.lineTo(-7,7);c.closePath();c.fill();c.restore();if(true){c.font="bold 11px monospace";c.textAlign="center";c.lineWidth=3;c.strokeStyle="rgba(0,0,0,.8)";const tx=ax-Math.cos(ang)*18,ty=ay-Math.sin(ang)*18+4;c.strokeText(e.grp||1,tx,ty);c.fillStyle="#ffd0c0";c.fillText(e.grp||1,tx,ty);c.fillStyle="#ff5a3a"}}
    c.textAlign="right";c.fillStyle="#f2d79a"}
   if(hostile.length&&!G.loc().safe){c.textAlign="left";c.font="bold 11px monospace";c.fillStyle="rgba(0,0,0,.55)";c.fillRect(10,84,150,16);c.fillStyle="#f4ead2";c.fillText("ENEMIGOS EN ZONA: "+hostile.length,14,96);c.textAlign="right";c.fillStyle="#f2d79a"}}
  c.fillText(`DÍA ${w.day} · ${String(h).padStart(2,"0")}:00${night?" ☾":""}`,W-16,24);
@@ -3834,7 +3850,7 @@ function drawPerson(c,u,v,body,skin,moving,alert,kind,seed){
 function losClear(ax,ay,bx,by){const d=Math.hypot(bx-ax,by-ay),n=Math.ceil(d*3);for(let s=1;s<n;s++){const u=ax+(bx-ax)*s/n,v=ay+(by-ay)*s/n;if(blocksSight(Math.floor(v)*N+Math.floor(u)))return false}return true}
 /* Reaparición: un enemigo abatido vuelve a aparecer tras RESPAWN_H horas de juego, lejos de ti y fuera de tu vista. */
 Z.RESPAWN_H=4;
-function maxEnemies(){const w=G.state.world,l=G.loc(),reg=w.regions[l.id]||{danger:30};return Math.min(10,2+Math.floor(reg.danger/18)+Math.floor(l.level/3))}
+function maxEnemies(){const w=G.state.world,l=G.loc(),reg=w.regions[l.id]||{danger:30};return Math.min(40,4*(2+Math.floor(reg.danger/18)+Math.floor(l.level/3)))}
 function respawnTick(){
  const w=G.state.world,l=G.loc();if(l.safe||!Z.zone)return;const s=zs();s.dead||={};
  for(const k in s.dead){
@@ -3842,7 +3858,7 @@ function respawnTick(){
   let x,y,t=0;do{x=Math.floor(Math.random()*N);y=Math.floor(Math.random()*N);t++}while(t<300&&(!walkable(x,y)||Math.hypot(x-Z.px,y-Z.py)<14||Z.vis&&Z.vis[y*N+x]));
   if(t>=300)continue;
   const eid=choose(Math.random,l.enemies.length?l.enemies:["e1"]),name=(DB.enemies.find(e=>e.id===eid)||{name:"Merodeador"}).name;
-  Z.enemies.push({k:+k,eid,x:x+.5,y:y+.5,name,state:"wander",tx:x+.5,ty:y+.5,path:null,repath:0,lost:0,stun:0,wait:Math.random()*3,spd:1+Math.random()*.4});
+  Z.enemies.push({k:+k,grp:grpOf(Math.random()),eid,x:x+.5,y:y+.5,name,state:"wander",tx:x+.5,ty:y+.5,path:null,repath:0,lost:0,stun:0,wait:Math.random()*3,spd:1+Math.random()*.4});
   delete s.dead[k];
  }
 }
@@ -3850,7 +3866,7 @@ function spawnEnemies(){
  const w=G.state.world,l=G.loc(),s=zs();Z.enemies=[];
  s.dead||={};
  if(l.safe){const rng=makeRng(hashSeed(w.seed+"|"+w.loc+"|npc")),n=l.id==="bunker"?6:3;
-  for(let k=0;k<n;k++){let x,y,q=0;do{x=Math.floor(rng()*N);y=Math.floor(rng()*N);q++}while(q<300&&(!walkable(x,y)||(Z.zone.fence&&(x<=Z.zone.fence[0]||x>=Z.zone.fence[1]||y<=Z.zone.fence[0]||y>=Z.zone.fence[1]))));
+  for(let k=0;k<n;k++){let x,y,q=0;do{x=Math.floor(rng()*N);y=Math.floor(rng()*N);q++}while(q<1500&&(!walkable(x,y)||(Z.zone.fence&&(x<=Z.zone.fence[0]||x>=Z.zone.fence[1]||y<=Z.zone.fence[0]||y>=Z.zone.fence[1]))));
    Z.enemies.push({k,x:x+.5,y:y+.5,name:choose(rng,RESCUE_NAMES),friendly:true,sid:Math.floor(rng()*1e9),state:"wander",path:null,stun:0,wait:rng()*3,spd:1+rng()*.4})}
   return}
  const reg=w.regions[l.id]||{danger:30},rng=makeRng(hashSeed(w.seed+"|"+w.loc+"|en"+w.day));
@@ -3858,13 +3874,13 @@ function spawnEnemies(){
  for(let k=0;k<n;k++){
   let x,y,t=0;do{x=Math.floor(rng()*N);y=Math.floor(rng()*N);t++}while(t<200&&(!walkable(x,y)||Math.hypot(x-Z.px,y-Z.py)<12));
   const eid=choose(rng,l.enemies.length?l.enemies:["e1"]),name=(DB.enemies.find(e=>e.id===eid)||{name:"Merodeador"}).name;
-  if(!(s.dead[k]!=null&&w.totalHours-s.dead[k]<Z.RESPAWN_H))Z.enemies.push({k,eid,x:x+.5,y:y+.5,name,state:"wander",tx:x+.5,ty:y+.5,path:null,repath:0,lost:0,stun:0,wait:rng()*3,spd:1+rng()*.4});
+  if(!(s.dead[k]!=null&&w.totalHours-s.dead[k]<Z.RESPAWN_H))Z.enemies.push({k,grp:grpOf(rng()),eid,x:x+.5,y:y+.5,name,state:"wander",tx:x+.5,ty:y+.5,path:null,repath:0,lost:0,stun:0,wait:rng()*3,spd:1+rng()*.4});
  }
 }
 function enemyStand(x,y){return walkable(Math.floor(x),Math.floor(y))}
 function updateEnemies(dt){
  if(!Z.enemies)return;
- const h=G.state.world.hour,night=h>=21||h<5,sight=night?(G.state.player.hasLantern?7:4.5):8;
+ const h=G.state.world.hour,night=h>=21||h<5,sight=night?7:8;
  for(const e of Z.enemies){
   e.moving=false;if(e.stun>0){e.stun-=dt;continue}
   const d=Math.hypot(e.x-Z.px,e.y-Z.py);
@@ -3890,14 +3906,16 @@ function updateEnemies(dt){
   if(enemyStand(nx,e.y))e.x=nx;if(enemyStand(e.x,ny))e.y=ny;e.moving=true;
  }
 }
+function grpOf(r){return r<.12?3:r<.45?2:1}
 function engage(e){
  Z.engaged=e;Z.keys={};Z.path=null;Z.open=null;renderPanel();
  G.toast(`¡${e.name} se te echa encima!`);
  // el combate usa el tipo de enemigo que te ha alcanzado en el mapa (antes salía uno al azar de la zona)
  const L=G.loc(),orig=L.enemies;
- try{if(e.eid&&DB.enemies.some(x=>x.id===e.eid))L.enemies=[e.eid];G.beginCombat()}catch(err){console.error(err)}finally{L.enemies=orig}
+ try{if(e.eid&&DB.enemies.some(x=>x.id===e.eid))L.enemies=[e.eid];G.beginCombat();/* el combate trae exactamente los enemigos que anuncia el número del mapa */const c=G.state.combat;if(c&&c.enemies&&c.enemies.length&&!c.enemies[0].boss){const g=e.grp||1;while(c.enemies.length>g)c.enemies.pop();while(c.enemies.length<g){const o={...c.enemies[0]};delete o.parts;o.hp=o.maxHp;c.enemies.push(o)}c.log[0]=`¡Combate! ${c.enemies.map(x=>x.name).join(", ")} te cortan el paso.`}}catch(err){console.error(err)}finally{L.enemies=orig}
  if(!G.state.combat){e.stun=3;Z.engaged=null}
 }
+Z.engage=engage;
 function afterCombat(){
  const e=Z.engaged;Z.engaged=null;if(!e||G.state.dead)return;
  if(Z.fled){Z.fled=false;e.stun=5;e.state="wander";e.path=null;
@@ -3919,7 +3937,7 @@ function loop(ts){
 }
 function toTile(ev){
  const r=Z.canvas.getBoundingClientRect(),mx=(ev.clientX-r.left)*Z.canvas.width/r.width,my=(ev.clientY-r.top)*Z.canvas.height/r.height;
- const[camx,camy]=iso(Z.px,Z.py),wx=mx-Z.canvas.width/2+camx,wy=my-Z.canvas.height/2+camy;
+ const[camx,camy]=iso(Z.px,Z.py),zm=Z.zoom||1.5,wx=(mx-Z.canvas.width/2)/zm+camx,wy=(my-Z.canvas.height/2)/zm+camy;
  const u=(wx/(TW/2)+wy/(TH/2))/2,v=(wy/(TH/2)-wx/(TW/2))/2;return[Math.floor(u),Math.floor(v)];
 }
 function onClick(ev){
@@ -3940,6 +3958,7 @@ const KM={w:"w",arrowup:"w",s:"s",arrowdown:"s",a:"a",arrowleft:"a",d:"d",arrowr
 document.addEventListener("keydown",e=>{
  if(!G.state||document.getElementById("game").classList.contains("hidden")||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
  const k=e.key.toLowerCase();
+ if((k==="+"||k==="="||k==="-"||k==="_")&&Z.setZoom){Z.setZoom(k==="+"||k==="="?.15:-.15);return}
  if(k==="escape"){if(Z.open!=null)Z.close();else if(G.tab!=="zona"&&!G.state.combat)G.setTab("zona");return}
  if(G.state.combat)return;
  if(KM[k]){Z.keys[KM[k]]=true;e.preventDefault()}
@@ -3979,6 +3998,10 @@ function buildStage(){
  game.appendChild(st);st.appendChild(view);view.classList.add("ov");
  document.getElementById("zoneBar").insertAdjacentHTML("beforeend",`<button class="action" onclick="Game.Zone.nextSkin()">🎨 ASPECTO <small style="opacity:.6">[K]</small></button>`);
  Z.canvas=document.getElementById("zoneCanvas");Z.ctx=Z.canvas.getContext("2d");
+ try{const zs0=parseFloat(localStorage.getItem("ashfal_zoom"));if(zs0>=.8&&zs0<=2.4)Z.zoom=zs0}catch(e){}
+ Z.setZoom=d=>{Z.zoom=Math.max(.8,Math.min(2.4,Math.round(((Z.zoom||1.5)+d)*20)/20));try{localStorage.setItem("ashfal_zoom",Z.zoom)}catch(e){}};
+ document.getElementById("zoneBar").insertAdjacentHTML("beforeend",`<button class="action" onclick="Game.Zone.setZoom(-.15)">🔍− <small style="opacity:.6">[-]</small></button><button class="action" onclick="Game.Zone.setZoom(.15)">🔍+ <small style="opacity:.6">[+]</small></button>`);
+ Z.canvas.addEventListener("wheel",ev=>{ev.preventDefault();Z.setZoom(ev.deltaY<0?.1:-.1)},{passive:false});
  Z.canvas.addEventListener("click",onClick);Z.canvas.addEventListener("mousemove",onMove);fit();
  if(!Z.raf)Z.raf=requestAnimationFrame(loop);
 }
@@ -4006,7 +4029,7 @@ G.renderView=function(){
  v.classList.add("open");
 };
 /* ---------- personas de los asentamientos ---------- */
-if(typeof C12_MERCHANTS!=="undefined"&&!C12_MERCHANTS.bunker)C12_MERCHANTS.bunker={name:"Tienda del Pozo",type:"Comercio vecinal",factor:1.3,stock:["ration","water","medkit","radx","machete","lantern"]};
+if(typeof C12_MERCHANTS!=="undefined"&&!C12_MERCHANTS.bunker)C12_MERCHANTS.bunker={name:"Tienda del Pozo",type:"Comercio vecinal",factor:1.3,stock:["ration","water","medkit","radx","machete"]};
 const price=n=>Math.round(n*(["hard","survivor"].includes(G.state.player.difficulty)?1.25:1));
 function row(label,desc,cost,fn){return `<div class="flex flex-wrap justify-between items-center gap-2 border-b border-emerald-950 py-3"><div><b class="text-sm">${label}</b><div class="text-[10px] text-slate-400">${desc}</div></div><button class="action gold" onclick="${fn}">${cost?cost+"⚙":"Gratis"}</button></div>`}
 function pay(n){const p=G.state.player;if(p.scrap<n){G.toast(`Necesitas ${n}⚙.`);return false}p.scrap-=n;return true}
@@ -4054,7 +4077,9 @@ const _flee=G.flee;G.flee=function(){const r=_flee.apply(this,arguments);if(Z.en
 const _travel=G.travel;
 G.travel=function(id){
  if(!Z.atExit&&!Z.allowTravel)return this.toast("Para viajar, camina hasta un extremo de la carretera (⇆ SALIDA).");
- const before=this.state.world.loc,r=_travel.apply(this,arguments);
+ const before=this.state.world.loc,_bc=this.beginCombat;let r;
+ this.beginCombat=function(){};   /* viajar nunca lanza una pelea automática (emboscadas, noche, cazarrecompensas...) */
+ try{r=_travel.apply(this,arguments)}finally{this.beginCombat=_bc}
  if(this.state.world.loc!==before){Z.atExit=false;Z.locId=null;this.tab="zona";this.render()}
  return r;
 };
@@ -4452,7 +4477,7 @@ window.BODY={ensure,parts,dodgeChance,legAp,kindOf:e=>e.boss?BKIND[e.bi==null?0:
 
 /* ===== V53 · catálogo ampliado de armas y armaduras ===== */
 (function(){
-const I=DB.items;
+const I=DB.items;delete I.lantern;
 // W: id,nombre,rareza,dmg,acc,crit,precio,ap,pen,art,col,desc
 const W=[
 ["knife","Cuchillo de caza","common",[6,11],90,12,18,1,0,"knife","","Rápido y silencioso: cuesta solo 1 AP."],
@@ -4565,19 +4590,48 @@ const CP=window.CAP;if(CP){["knife","pipe","bat","spear","revolver","bow","rags"
 // drops: la rareza se tira aparte del tipo de objeto
 const ROB=new Set(["baton","smg","assault","laser","pulse","dmr","gauss","riot","kevlar","combat","stealth","nano","aegis","plasma","bio","leadplate","warplate"]);
 const POOL=k=>BASES.filter(i=>k==="human"?(I[i].art!=="energy"&&i!=="gauss"&&i!=="power"&&i!=="domo"):(ROB.has(i)||I[i].art==="energy"));
-const PR=[.10,.05,.02,.007,.0015];
+const W0=[.58,.28,.10,.035,.005],W1=[.10,.25,.30,.25,.10];
+const tierFor=(u,shift)=>{let r=Math.random(),a=0;for(let t=0;t<5;t++){a+=W0[t]*(1-u)+W1[t]*u;if(r<a)return Math.min(4,t+(shift||0))}return 4};
 const G=Game,_v=G.victory;
 G.victory=function(){
- const c=this.state.combat,p=this.state.player,drops=[];
+ const c=this.state.combat,p=this.state.player,w=this.state.world,drops=[];
+ const u=Math.max(0,Math.min(1,((w.regions&&w.regions[w.loc]&&w.regions[w.loc].danger)||20)/100));
  if(c&&c.enemies){c.enemies.forEach(e=>{
   if(e.fled)return;
+  // comida: casi siempre ración o agua
+  if(Math.random()<(e.boss?1:.85)){const n=e.boss?2:1;drops.push(Math.random()<.5?"ration":"water");if(n>1)drops.push(Math.random()<.5?"ration":"water")}
+  // equipo: más probable y mejor cuanto más peligrosa es la zona
   const k=BODY.kindOf(e);if(k!=="human"&&k!=="robot"&&k!=="drone")return;
-  const mult=e.boss?4:1;
-  for(let t=4;t>=0;t--){if(Math.random()<PR[t]*mult){const pl=POOL(k),id=pl[Math.floor(Math.random()*pl.length)],vid=ITEMV(id,t);if(!drops.includes(vid))drops.push(vid);break}}})}
+  const ch=(.12+.30*u)*(e.boss?3:1);
+  if(Math.random()<ch){const pl=POOL(k),id=pl[Math.floor(Math.random()*pl.length)],vid=ITEMV(id,tierFor(u,e.boss?1:0));drops.push(vid)}})}
  const r=_v.apply(this,arguments);
- drops.slice(0,2).forEach(id=>{p.inv[id]=(p.inv[id]||0)+1;this.log(`✦ Botín: ${DB.items[id].name}.`);this.toast(`Botín: ${DB.items[id].name}`)});
+ drops.forEach(id=>{p.inv[id]=(p.inv[id]||0)+1;this.log(`✦ Botín: ${DB.items[id].name}.`)});if(drops.length)this.toast("Botín: "+drops.map(i=>DB.items[i].name).join(", "));
  if(drops.length)try{this.render()}catch(e){}
  return r};
+})();
+
+// ===== cartel de zona simplificado: poco texto y sin botones =====
+(function(){
+ const G=Game,_ev=G.exploreView;
+ G.exploreView=function(){
+  let h=_ev.apply(this,arguments);
+  // fuera botones y registro táctico
+  h=h.replace(/<div class="mt-4 p-3 border border-emerald-950 bg-black\/25">[\s\S]*?<\/button><\/div>\s*<div class="max-h-40[\s\S]*?<\/div><\/div>\s*<\/div>/,"");
+  h=h.replace(/<div class="flex flex-wrap gap-2 mt-3">[\s\S]*?<\/div>/g,"");
+  h=h.replace(/<button[\s\S]*?<\/button>/g,"");
+  // preparación: solo lo que falta, en una línea
+  h=h.replace(/<div class="text-\[10px\] mt-2 border-l-2 [^"]*pl-2"><b class="text-amber-300">PREPARACIÓN<\/b>([\s\S]*?)<\/div>/,(m,body)=>{
+   const miss=[...body.matchAll(/✗ ([^<—]+?)(?: —|<br>|$)/g)].map(x=>x[1].trim());
+   return miss.length?`<div class="text-[11px] mt-2 text-red-300">⚠ Te falta: ${miss.join(", ")}</div>`:""});
+  // rasgo de la zona: una frase
+  h=h.replace(/<div class="text-\[10px\] mt-2 border-l-2 border-amber-500 pl-2 text-amber-200"><b>Rasgo de la zona:<\/b>\s*([\s\S]*?)<br>[\s\S]*?<\/div>/,(m,t)=>`<div class="text-[11px] mt-2 text-amber-200">${t.split(". ")[0].replace(/\.$/,"")}.</div>`);
+  // tres cuadros + barra de ruido -> una línea
+  h=h.replace(/<div class="grid sm:grid-cols-3 gap-2 mt-3 text-\[10px\]">([\s\S]*?)<\/div><\/div><div class="mt-2 text-\[10px\]">[\s\S]*?<\/div><\/div><\/div>/,(m,inner)=>{
+   const t=[...inner.matchAll(/<div class="p-2 bg-black\/20">([^<]*)<\/div>/g)].map(x=>x[1].replace(/^CLIMA: |^CONTROL: /,"").trim());
+   return `<div class="text-[11px] mt-2 text-slate-400">${t.join(" · ")}</div>`});
+  // sin columna lateral
+  h=h.replace(/<aside class="panel p-4 lg:col-span-4">[\s\S]*?<\/aside>/,"").replace("lg:col-span-8","lg:col-span-12");
+  return h};
 })();
 
 </script>
