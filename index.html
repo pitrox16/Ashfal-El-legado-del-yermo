@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ASHFAL: El Legado del Yermo · Versión 76</title>
+<title>ASHFAL: El Legado del Yermo · Versión 77</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -433,12 +433,12 @@ const DB={
   gladiator:{name:"Gladiador",icon:"⚒",desc:"Combate cuerpo a cuerpo y resistencia.",bonus:{FUE:2,AGI:1},skill:"Golpe brutal"}
  },
  traits:{
-  lone:{name:"Lobo Solitario",desc:"+30% daño y XP; no puedes reclutar compañeros."},
-  addict:{name:"Químico Adicto",desc:"Los botiquines curan el doble. Tras 24 h sin usarlos pierdes 2 AP."},
-  scrapblood:{name:"Chatarra en las Venas",desc:"Doble hallazgo de materiales; -25% vida máxima inicial."},
-  iron:{name:"Estómago de Hierro",desc:"-35% consumo de comida y agua; -10% vida máxima inicial."},
-  cat:{name:"Reflejos Felinos",desc:"+2 Agilidad; -20% vida máxima inicial."},
-  leadblood:{name:"Sangre de Plomo",desc:"+25% resistencia a la radiación; -1 Percepción."}
+  lone:{name:"Lobo Solitario",desc:"+20% daño y XP · sin compañeros ni rescates (nadie te cubre las espaldas)."},
+  addict:{name:"Químico Adicto",desc:"Los botiquines curan el doble · tras 36 h sin usar uno sufres abstinencia (−2 AP)."},
+  scrapblood:{name:"Chatarra en las Venas",desc:"Doble hallazgo de materiales · −15% vida máxima (el cuerpo se te oxida)."},
+  iron:{name:"Estómago de Hierro",desc:"−35% consumo de comida y agua · −10% vida máxima."},
+  cat:{name:"Reflejos Felinos",desc:"+2 Agilidad · −20% vida máxima (huesos frágiles)."},
+  leadblood:{name:"Sangre de Plomo",desc:"+35% resistencia a la radiación · −1 Percepción (sentidos embotados)."}
  },
  locations:[
   ["bunker","Búnker 7","⌂",1,0,"Tu hogar subterráneo. El purificador falla y el agua escasea.",1],
@@ -631,8 +631,8 @@ const Game={
   const origin=DB.origins[originKey];
   for(const k in this.alloc)p.stats[k]+=this.alloc[k]||0;p.points=Math.max(0,this.allocPts-this.allocUsed());for(const k in this.alloc)this.alloc[k]=0;try{this.renderAlloc()}catch{}
   if(origin.scrap)p.scrap+=origin.scrap;if(origin.item)p.inv[origin.item]=(p.inv[origin.item]||0)+1;p.radRes=origin.radRes||0;
-  if(traits.includes("cat"))p.stats.AGI+=2;if(traits.includes("leadblood")){p.stats.PER=Math.max(1,p.stats.PER-1);p.radRes+=25}
-  p.maxHp=Math.max(40,80+p.stats.FUE*10);if(traits.includes("scrapblood"))p.maxHp=Math.round(p.maxHp*.75);if(traits.includes("iron"))p.maxHp=Math.round(p.maxHp*.9);if(traits.includes("cat"))p.maxHp=Math.round(p.maxHp*.8);p.hp=p.maxHp;
+  if(traits.includes("cat"))p.stats.AGI+=2;if(traits.includes("leadblood")){p.stats.PER=Math.max(1,p.stats.PER-1);p.radRes+=35}
+  p.maxHp=Math.max(40,80+p.stats.FUE*10);if(traits.includes("scrapblood"))p.maxHp=Math.round(p.maxHp*.85);if(traits.includes("iron"))p.maxHp=Math.round(p.maxHp*.9);if(traits.includes("cat"))p.maxHp=Math.round(p.maxHp*.8);p.hp=p.maxHp;
   p.maxAp=6+Math.floor(p.stats.AGI/2);p.ap=p.maxAp;p.baseMaxAp=p.maxAp;
   
   this.state={player:p,world:{...this.createSeed(seed),day:1,hour:8,totalHours:0,loc:"bunker",visited:["bunker","camp","market","waste","city"],factions:{vanguard:0,ash:-10,syndicate:15,scrappers:25,exiles:10},quests:QUESTS.map((q,i)=>({id:"mq"+i,title:q[0],desc:q[1],loc:q[2],scrap:q[3],xp:q[4],active:i===0,done:false})),bosses:[],choices:[],startedAt:Date.now(),bunker:{filters:80,generator:80,defenses:80,workbench:false,farm:false,lab:false},residents:[],noise:0,news:[],journal:[],radioLog:[],lastRadioDay:0,merchantDay:0},party:{active:[],recruited:{}},combat:null};
@@ -695,7 +695,7 @@ const Game={
   const w=DB.items[p.weapon],night=this.isNight()&&!p.hasLantern&&!this.hasMut("nightEyes")?12:0,storm=(this.state.world.climate.id==="sand"?12:0)+(this.stormOn()?10:0),needs=p.hunger<20||p.thirst<20||p.fatigue>85?8:0;
   const hit=Math.max(15,Math.min(92,w.acc+p.stats.PER*2+(type==="aim"?20:0)-(type==="heavy"?12:0)-night-storm-needs-this.wpnPen()-(p.injuries.arms?15:0)-(p.sanity<30?8:0)));
   this.wpnUse();if(Math.random()*100>=hit){c.log.push(`Fallas el ataque contra ${e.name} (${hit}% precisión).`);return this.afterAction()}
-  let d=between(w.dmg[0],w.dmg[1])+p.stats.FUE+(this.hasMut("claws")?4:0);d=Math.round(d*(type==="heavy"?1.8:type==="aim"?1.25:1));if(p.traits.includes("lone"))d=Math.round(d*1.3);
+  let d=between(w.dmg[0],w.dmg[1])+p.stats.FUE+(this.hasMut("claws")?4:0);d=Math.round(d*(type==="heavy"?1.8:type==="aim"?1.25:1));if(p.traits.includes("lone"))d=Math.round(d*1.2);
   const crit=Math.random()*100<5+p.stats.SUE*2+(p.talents.marksman||0)*5+(w.crit||0);if(crit)d=Math.round(d*1.7);
   if(e.exposed){d=Math.round(d*1.35);c.log.push("⚡ ¡Ventana de oportunidad! Daño +35%.")}if(e.covered&&c.enemies.some(x=>x.hp>0&&x.intent?.t==="cover"&&x.coverFor===e)){d=Math.round(d*.5);c.log.push(`${e.name} está cubierto: daño a la mitad.`)}d=Math.max(1,d-Math.max(0,e.armor-(w.crit?3:0)));e.hp=Math.max(0,e.hp-d);c.log.push(`${crit?"💥 CRÍTICO · ":""}${type==="heavy"?"Ataque pesado":"Disparo"}: ${d} daño a ${e.name}.`);this.effect("hit");
   this.bossCheck(c);
@@ -705,7 +705,7 @@ const Game={
   const p=this.state.player,c=this.state.combat;if(!c)return;if(c.skillCd>0)return this.toast(`Habilidad en enfriamiento: ${c.skillCd} turnos.`);if(p.ap<3)return this.toast("Necesitas 3 AP.");p.ap-=3;c.skillCd=4;
   const e=c.enemies[c.target]||c.enemies[0],key=p.classKey;
   if(key==="medic"||key==="survivor"||key==="shaman"){const h=key==="medic"?55:key==="shaman"?Math.round(p.maxHp*.2):Math.round(p.maxHp*.3);p.hp=Math.min(p.maxHp,p.hp+h);if(key==="survivor")p.statuses=[];if(key==="shaman")p.rad=Math.max(0,p.rad-25);c.log.push(`${DB.classes[key].skill}: +${h} HP.`);this.effect("heal")}
-  else{let d=24+p.stats.PER*3+p.stats.FUE*1.5;if(key==="engineer"){d+=20;if(e.robot){e.stunned=true;c.log.push("El EMP aturde al robot.")}}if(key==="mercenary")d+=15;if(key==="explorer")d+=18;if(key==="mutant")d+=20;if(key==="synthetic"&&e.robot){d+=25;e.stunned=true}if(key==="sniper")d+=28;if(key==="hunter")d+=20;if(key==="demolisher")d+=24;if(key==="gladiator")d+=22;if(key==="hacker"){d+=8;e.stunned=true;c.log.push("La interferencia aturde al objetivo.")}if(p.traits.includes("lone"))d=Math.round(d*1.3);d=Math.max(1,Math.round(d-e.armor*.6));e.hp=Math.max(0,e.hp-d);c.log.push(`${DB.classes[key].skill}: ${d} daño a ${e.name}.`);this.effect("hit")}
+  else{let d=24+p.stats.PER*3+p.stats.FUE*1.5;if(key==="engineer"){d+=20;if(e.robot){e.stunned=true;c.log.push("El EMP aturde al robot.")}}if(key==="mercenary")d+=15;if(key==="explorer")d+=18;if(key==="mutant")d+=20;if(key==="synthetic"&&e.robot){d+=25;e.stunned=true}if(key==="sniper")d+=28;if(key==="hunter")d+=20;if(key==="demolisher")d+=24;if(key==="gladiator")d+=22;if(key==="hacker"){d+=8;e.stunned=true;c.log.push("La interferencia aturde al objetivo.")}if(p.traits.includes("lone"))d=Math.round(d*1.2);d=Math.max(1,Math.round(d-e.armor*.6));e.hp=Math.max(0,e.hp-d);c.log.push(`${DB.classes[key].skill}: ${d} daño a ${e.name}.`);this.effect("hit")}
   this.afterAction();
  },
  combatItem(){const p=this.state.player,c=this.state.combat;if(!c)return;if(p.ap<2)return this.toast("Necesitas 2 AP.");const id=p.inv.medkit?"medkit":p.inv.ration?"ration":null;if(!id)return this.toast("No tienes medicinas.");p.ap-=2;p.inv[id]--;if(id==="medkit")p.injuries={legs:0,arms:0};let h=DB.items[id].heal;if(p.traits.includes("addict")){h*=2;p.drugLast=this.state.world.totalHours;p.usedStimulants=true;p.withdrawal=false;p.maxAp=p.baseMaxAp;p.ap=Math.min(p.maxAp,p.ap+2)}h=Math.round(h*(1+(p.talents.medic||0)*.15)*(this.hasMut("leadLiver")?.8:1));p.hp=Math.min(p.maxHp,p.hp+h);c.log.push(`Usas ${DB.items[id].name}: +${h} HP.`);this.effect("heal");this.afterAction()},
@@ -730,7 +730,7 @@ const Game={
  target(i){if(this.state.combat){this.state.combat.target=i;this.render()}},
  victory(){
   const c=this.state.combat,p=this.state.player;if(!c)return;let xp=0,scrap=0;
-  c.enemies.forEach(e=>{let ex=e.xp||60;if(p.traits.includes("lone"))ex=Math.round(ex*1.3);xp+=ex;scrap+=Math.round((e.scrap?between(e.scrap[0],e.scrap[1]):40)*(p.difficulty!=="normal"?1.5:1)*.35);if(e.boss){this.state.world.bosses.push(e.id);p.inv[e.loot]=(p.inv[e.loot]||0)+1;this.toast(`Botín: ${DB.items[e.loot]?.name||e.loot}`);this.unlockSecrets()}});
+  c.enemies.forEach(e=>{let ex=e.xp||60;if(p.traits.includes("lone"))ex=Math.round(ex*1.2);xp+=ex;scrap+=Math.round((e.scrap?between(e.scrap[0],e.scrap[1]):40)*(p.difficulty!=="normal"?1.5:1)*.35);if(e.boss){this.state.world.bosses.push(e.id);p.inv[e.loot]=(p.inv[e.loot]||0)+1;this.toast(`Botín: ${DB.items[e.loot]?.name||e.loot}`);this.unlockSecrets()}});
   p.xp+=xp;p.scrap+=scrap;if(p.traits.includes("scrapblood"))p.inv.scrap=(p.inv.scrap||0)+2;this.state.combat=null;this.log(`★ Victoria · +${xp} XP · +${scrap} chatarra.`);this.progressBossQuest();this.checkLevel();this.checkAchievements();this.render();this.autosave();
  },
  progressBossQuest(){const w=this.state.world,q=w.quests.find(x=>x.active&&!x.done&&x.loc===w.loc);if(!q)return;q.done=true;q.active=false;this.state.player.scrap+=q.scrap;this.state.player.xp+=q.xp;this.log(`MISIÓN COMPLETADA: ${q.title} · +${q.scrap} chatarra.`);const i=w.quests.indexOf(q);if(w.quests[i+1])w.quests[i+1].active=true;this.checkLevel();if(q.id==="mq4")this.showEnding()},
@@ -859,7 +859,7 @@ const Game={
    if(p.sanity<=0)p.hp=Math.max(0,p.hp-2);
    if(p.hp<=0&&!this.state.dead){this.log("☠ Tu cuerpo no aguanta más.");this.death();return}
    w.noise=Math.max(0,(w.noise||0)-6);
-   if(p.traits.includes("addict")&&w.totalHours-p.drugLast>=24&&!p.withdrawal){p.withdrawal=true;p.maxAp=Math.max(2,p.baseMaxAp-2);p.ap=Math.min(p.ap,p.maxAp);this.toast("Abstinencia: pierdes 2 AP hasta usar un botiquín.")}
+   if(p.traits.includes("addict")&&w.totalHours-p.drugLast>=36&&!p.withdrawal){p.withdrawal=true;p.maxAp=Math.max(2,p.baseMaxAp-2);p.ap=Math.min(p.ap,p.maxAp);this.toast("Abstinencia: pierdes 2 AP hasta usar un botiquín.")}
   }
   this.updateHeader();
  },
@@ -4411,7 +4411,7 @@ function hitCalc(g,e,x){
  const night=g.isNight()&&!p.hasLantern&&!g.hasMut("nightEyes")?12:0,storm=(g.state.world.climate.id==="sand"?12:0)+(g.stormOn()?10:0),needs=p.hunger<20||p.thirst<20||p.fatigue>85?8:0;
  const ab=c.body?brokenCount(c.body,["armL","armR"]):0,armPen=ab>=2?25:ab===1?12:(p.injuries.arms?15:0);
  const hit=clamp(w.acc+p.stats.PER*2-night-storm-needs-g.wpnPen()-armPen-(p.sanity<30?8:0)+x.acc,10,92);
- const af=ab>=2?.6:ab===1?.8:1,lone=p.traits.includes("lone")?1.3:1,cl=g.hasMut("claws")?4:0;
+ const af=ab>=2?.6:ab===1?.8:1,lone=p.traits.includes("lone")?1.2:1,cl=g.hasMut("claws")?4:0;
  const red=Math.max(0,e.armor-(w.crit?3:0)-(w.pen||0));
  const f=v=>Math.max(1,Math.round((v+p.stats.FUE+cl)*x.dm*af*lone)-red);
  return{hit,lo:f(w.dmg[0]),hi:f(w.dmg[1]),w,af,lone,cl,red,cost:w.ap||2};
