@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ASHFAL: El Legado del Yermo · Versión 75</title>
+<title>ASHFAL: El Legado del Yermo · Versión 76</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -336,6 +336,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;b
    <button class="action" id="accountBtn" onclick="Game.openAccount()">👤 Cuenta</button>
    <button class="action" onclick="Game.save()">💾 Guardar</button>
    <button class="action" onclick="Game.openSaves()">📂 Partidas</button>
+   <button id="btnHome" class="action hidden" onclick="Game.goHome()">🏠 Inicio</button>
    <button class="action" onclick="Game.toggleTheme()">◐ COLOR CRT</button>
    <button class="action" onclick="Game.toggleAudio()">♫ AUDIO</button>
   </div>
@@ -4847,6 +4848,19 @@ G.creatorSet=function(k,i){look[k]=i;build()};
 G.creatorRandom=rnd;
 G.creatorCancel=close;
 G.creatorStart=function(){const L=Object.assign({},look);try{localStorage.setItem(KEY,JSON.stringify(L))}catch(e){}close();ng.call(G);if(G.state&&G.state.player){G.state.player.look=L;try{G.autosave()}catch(e){}}};
+})();
+
+/* ===== V76 · botón Inicio: volver a la pantalla de inicio desde una partida ===== */
+(function(){
+const G=Game;
+const vis=on=>{const b=document.getElementById("btnHome");if(b)b.classList.toggle("hidden",!on)};
+const _en=G.enter;G.enter=function(){const r=_en.apply(this,arguments);vis(true);return r};
+const _rt=G.returnTitle;G.returnTitle=function(){const r=_rt.apply(this,arguments);vis(false);return r};
+G.goHome=function(){if(!G.state)return;if(G.state.dead)return G.returnTitle();
+ G.modal(`<h2 class="font-display text-2xl">VOLVER AL INICIO</h2><p class="text-sm mt-3">Tu partida se guardará automáticamente y podrás retomarla con <b>Continuar</b> o desde <b>Partidas</b>.</p><div class="flex flex-wrap gap-2 mt-4"><button class="action green" onclick="Game.homeConfirm()">🏠 Guardar y salir</button><button class="action" onclick="Game.closeModal()">Cancelar</button></div>`)};
+G.homeConfirm=function(){try{if(G.state&&!G.state.dead)G.autosave()}catch(e){}
+ const m=document.getElementById("modal");if(m){m.classList.add("hidden");m.classList.remove("flex")}
+ if(G.Zone&&G.Zone.engaged)G.Zone.engaged=null;G.returnTitle()};
 })();
 
 </script>
