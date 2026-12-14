@@ -865,7 +865,7 @@ const Game={
  },
  rest(){
   if(this.state.combat)return this.toast("No puedes descansar en combate.");
-  const p=this.state.player,w=this.state.world,l=this.loc(),b=w.bunker,cost=l.id==="bunker"?0:l.safe?30:80;
+  const p=this.state.player,w=this.state.world,l=this.loc(),b=w.bunker,cost=l.id==="bunker"?0:l.safe?30:0;
   if(p.scrap<cost)return this.toast(`Descansar aquí cuesta ${cost} chatarra.`);
   p.scrap-=cost;const atBunker=l.id==="bunker";
   p.hp=atBunker?p.maxHp:Math.min(p.maxHp,p.hp+Math.round(p.maxHp*(l.safe?.6:.4)));p.fatigue=0;p.hunger=Math.min(100,p.hunger+25);p.thirst=Math.min(100,p.thirst+35);p.injuries={legs:0,arms:0};
@@ -883,7 +883,7 @@ const Game={
    this.log(`🚪 Las defensas ceden: saqueadores entran de madrugada. Pierdes ${lost} chatarra y 15 HP.`);
   }
   this.log("Descansas y recuperas parte de la salud, fuerzas, cordura y radiación.");
-  if(!l.safe&&Math.random()<.4){this.log("⚠ Algo te sorprende mientras duermes a la intemperie.");this.beginCombat();this.autosave();return}
+  if(!l.safe&&Math.random()<Math.max(.05,Math.min(.8,.05+((w.regions[l.id]&&w.regions[l.id].danger)||20)*.0075))){this.log("⚠ Algo te sorprende mientras duermes a la intemperie.");this.beginCombat();this.autosave();return}
   this.render();this.autosave();
  },
  routeEvent(force=false){const pool=this.state.world.events.filter(e=>!e.used);if(!pool.length)return this.toast("Ya has visto todos los encuentros de esta semilla.");if(!force&&Math.random()>.7)return;const ev=rand(pool);ev.used=true;this.activeEvent=ev;this.modal(`<div class="text-[10px] text-amber-400">ENCUENTRO · SEMILLA ${this.state.world.seed}</div><h2 class="font-display text-3xl">${esc(ev.title)}</h2><p class="text-sm text-slate-300 mt-3">${esc(ev.text)}</p><p class="text-[10px] text-slate-400 mt-3">Prueba un atributo. La decisión altera reputación con dos facciones.</p><div class="grid sm:grid-cols-3 gap-2 mt-3">${["ING","FUE","SUE"].map(k=>`<button class="action" onclick="Game.resolveEvent('${k}')">${({ING:"Ingenio",FUE:"Fuerza",SUE:"Suerte"})[k]} ${this.state.player.stats[k]} · Tirar</button>`).join("")}</div><button class="action mt-3" onclick="Game.ignoreEvent()">Seguir de largo</button>`)},
