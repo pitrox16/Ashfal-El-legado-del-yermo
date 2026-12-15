@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ASHFAL: El Legado del Yermo · Versión 88</title>
+<title>ASHFAL: El Legado del Yermo · Versión 89</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3668,17 +3668,21 @@ function enemyStand(x,y){return walkable(Math.floor(x),Math.floor(y))}
 function updateEnemies(dt){
  if(!Z.enemies||Z.mpGuest)return;
  const h=G.state.world.hour,night=h>=21||h<5,sight=night?7:8;
+ /* objetivos posibles: el anfitrión (si no está peleando) y los demás jugadores de la sala que no estén en combate */
+ const T=[];if(!G.state.combat&&!Z.engaged&&!G.state.dead)T.push({s:0,x:Z.px,y:Z.py});
+ if(Z.mpTargets){try{for(const g of Z.mpTargets())T.push(g)}catch(_){}}
  for(const e of Z.enemies){
   e.moving=false;if(e.stun>0){e.stun-=dt;continue}
-  const d=Math.hypot(e.x-Z.px,e.y-Z.py);
-  const sees=!e.friendly&&d<sight&&losClear(e.x,e.y,Z.px,Z.py),hears=!e.friendly&&d<2.2;
-  if(sees||hears){if(e.state!=="chase")e.repath=0;e.state="chase";e.lx=Z.px;e.ly=Z.py;e.lost=0}
+  if(e.busyBy!=null||e===Z.engaged)continue;      /* ya está peleando con alguien */
+  let tg=null,d=1e9,sees=false;
+  if(!e.friendly)for(const t of T){const dd=Math.hypot(e.x-t.x,e.y-t.y),sv=dd<sight&&losClear(e.x,e.y,t.x,t.y);if((sv||dd<2.2)&&dd<d){d=dd;tg=t;sees=sv}}
+  if(tg){if(e.state!=="chase")e.repath=0;e.state="chase";e.lx=tg.x;e.ly=tg.y;e.lost=0}
   else if(e.state==="chase"){e.lost+=dt;if(e.lost>5){e.state="wander";e.path=null;e.wait=2}}
-  if(!e.friendly&&d<.7&&!G.state.combat&&!Z.engaged){engage(e);return}
+  if(tg&&d<.7){if(tg.s===0){if(!G.state.combat&&!Z.engaged){engage(e);return}}else if(Z.engageGuest&&Z.engageGuest(e,tg.s))continue}
   let gx,gy,spd=e.spd;
   if(e.state==="chase"){
    spd=e.spd*1.35;
-   if(sees&&d<2.5){gx=Z.px;gy=Z.py;e.path=null}
+   if(sees&&d<2.5){gx=tg.x;gy=tg.y;e.path=null}
    else{e.repath-=dt;if(e.repath<=0||!e.path){e.repath=.6;e.path=astar(Math.floor(e.x),Math.floor(e.y),Math.floor(e.lx),Math.floor(e.ly))}
     if(e.path&&e.path.length){gx=e.path[0][0]+.5;gy=e.path[0][1]+.5;if(Math.hypot(gx-e.x,gy-e.y)<.15)e.path.shift()}}
   }else{
@@ -3703,8 +3707,10 @@ function engage(e){
  if(!G.state.combat){e.stun=3;Z.engaged=null}
 }
 Z.engage=engage;
+Z.killEnemy=function(k){const e=(Z.enemies||[]).find(x=>x.k===k);if(!e)return;zs().dead[e.k]=G.state.world.totalHours;Z.enemies=Z.enemies.filter(x=>x!==e)};
+Z.releaseEnemy=function(k,t){const e=(Z.enemies||[]).find(x=>x.k===k);if(!e)return;e.busyBy=null;e.stun=t||4;e.state="wander";e.path=null};
 function afterCombat(){
- const e=Z.engaged;Z.engaged=null;if(!e||G.state.dead)return;
+ const e=Z.engaged;Z.engaged=null;if(e&&Z.onEngEnd){try{Z.onEngEnd(e,Z.fled)}catch(_){}}if(!e||G.state.dead)return;
  if(Z.fled){Z.fled=false;e.stun=5;e.state="wander";e.path=null;
   const ax=e.x-Z.px,ay=e.y-Z.py,l=Math.hypot(ax,ay)||1;for(let k=0;k<6;k++){const nx=e.x+ax/l*.5,ny=e.y+ay/l*.5;if(enemyStand(nx,ny)){e.x=nx;e.y=ny}}
  }else{zs().dead[e.k]=G.state.world.totalHours;Z.enemies=Z.enemies.filter(x=>x!==e)}
@@ -3718,6 +3724,7 @@ function loop(ts){
  ensure();
  if(Z.engaged&&!G.state.combat)afterCombat();
  if(!G.state.dead&&!G.state.combat){update(dt);updateEnemies(dt);Z.rt=(Z.rt||0)+dt;if(Z.rt>=1){Z.rt=0;respawnTick()}}
+ else if(!G.state.dead&&G.state.combat&&Z.mpHostSim&&Z.mpHostSim()){updateEnemies(dt);Z.rt=(Z.rt||0)+dt;if(Z.rt>=1){Z.rt=0;respawnTick()}}   /* el anfitrión sigue simulando enemigos para los demás aunque esté peleando */
  const tile=Math.floor(Z.py)*N+Math.floor(Z.px);
  if(tile!==Z.ptile||G.state.world.hour!==Z.visHour){Z.ptile=tile;Z.visHour=G.state.world.hour;computeVis()}
  draw();
@@ -4913,15 +4920,82 @@ apply();
    El anfitrión simula enemigos y reloj; los invitados reflejan lo que él envía.            */
 (function(){
 const G=Game,Z=G.Zone,MAXP=3,PFX="ashfal-yermo-",ALPHA="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",COL=["#e8b04a","#6aa0d8","#5fc4b0"];
-const mp={role:null,code:null,peer:null,conn:null,conns:new Map(),players:new Map(),me:null,backup:null,status:"",cb:false,syncing:false,_hw:null};
-G.MP=mp;Z.ghosts=[];Z.mpGuest=false;
+const mp={role:null,code:null,peer:null,conn:null,conns:new Map(),players:new Map(),me:null,backup:null,status:"",cb:false,syncing:false,_hw:null,rx:{},hooks:[],gone:[]};
+G.MP=mp;Z.ghosts=[];
+/* Z.mpGuest: true solo si eres invitado Y estás en la MISMA zona que el anfitrión (entonces reflejas sus enemigos).
+   En cualquier otra zona simulas tus propios enemigos, igual que en solitario. */
+Object.defineProperty(Z,"mpGuest",{configurable:true,get(){const w=G.state&&G.state.world;return !!(mp.role==="guest"&&mp.hostLoc&&w&&mp.hostLoc===w.loc)},set(v){}});
+const locName=id=>{const l=(DB.locations||[]).find(x=>x.id===id);return l?l.name:"una zona desconocida"};
+const validLoc=id=>typeof id==="string"&&(DB.locations||[]).some(x=>x.id===id);
+mp.locName=locName;
+mp.locOf=slot=>{const p=mp.players.get(slot);return(p&&p.loc)||null};
+mp.sameZone=slot=>{const a=mp.locOf(slot),b=G.state&&G.state.world&&G.state.world.loc;return !a||!b||a===b};
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const genCode=()=>Array.from({length:5},()=>ALPHA[Math.random()*ALPHA.length|0]).join("");
 const moving=()=>!!(Z.path||(Z.keys&&(Z.keys.w||Z.keys.a||Z.keys.s||Z.keys.d)));
 const inGame=()=>!!(G.state&&G.state.player&&G.state.world);
 const myInfo=()=>({name:String(G.state.player.name||"Superviviente").slice(0,16),lvl:G.state.player.level||1});
-const roster=()=>[...mp.players.values()].map(p=>({slot:p.slot,name:p.name,lvl:p.lvl}));
+const roster=()=>[...mp.players.values()].map(p=>({slot:p.slot,name:p.name,lvl:p.lvl,loc:p.loc}));
 function broadcast(m){for(const c of mp.conns.values()){try{if(c.open)c.send(m)}catch(e){}}}
+
+/* ---------- relé: los invitados solo hablan con el anfitrión; él reenvía entre jugadores ---------- */
+mp.rl=function(to,m){
+ if(mp.role==="host"){if(to==="*")broadcast({t:"rl",from:0,m});else if(to!==0)mp.send(to,{t:"rl",from:0,m})}
+ else if(mp.role==="guest"&&mp.conn){try{mp.conn.send({t:"rl",to,m})}catch(e){}}
+};
+function onRelay(from,d){
+ const m=d.m;if(!m||typeof m!=="object"||typeof m.k!=="string"||m.k==="sys")return;
+ const dl=(f,mm)=>{const h=mp.rx[mm.k];if(h)try{h(f,mm)}catch(e){console.error(e)}};
+ if(d.to==="*"){for(const s of mp.conns.keys())if(s!==from)mp.send(s,{t:"rl",from,m});dl(from,m);return}
+ if(d.to===0)dl(from,m);else if(mp.conns.has(d.to))mp.send(d.to,{t:"rl",from,m});
+}
+mp.rx.sys=function(f,m){for(const fn of mp.gone){try{fn(m.slot)}catch(e){console.error(e)}}};
+
+/* ---------- enemigos: reaccionan a todos los jugadores; quien es alcanzado pelea su propio combate ---------- */
+Z.mpTargets=function(){
+ if(mp.role!=="host")return[];
+ const w=G.state.world,r=[];
+ for(const p of mp.players.values()){if(p.slot===0||p.cb||p.loc!==w.loc||(!p.x&&!p.y))continue;r.push({s:p.slot,x:+p.x,y:+p.y})}
+ return r;
+};
+Z.mpHostSim=()=>mp.role==="host"&&mp.conns.size>0;
+Z.engageGuest=function(e,slot){
+ const p=mp.players.get(slot),c=mp.conns.get(slot);
+ if(!p||!c||!c.open||p.cb)return false;
+ e.busyBy=slot;p.cb=true;
+ try{c.send({t:"eng",k:e.k,eid:e.eid||"",grp:e.grp||1,name:e.name,x:e.x,y:e.y})}catch(x){e.busyBy=null;p.cb=false;return false}
+ return true;
+};
+Z.onEngEnd=function(e,fled){
+ if(mp.role!=="guest"||!mp.conn||!e._mp)return;
+ const res=fled?"flee":(mp._res==="win"?"win":"lose");
+ try{mp.conn.send({t:"engend",k:e.k,res})}catch(x){}
+ mp._res=null;
+};
+function onEng(d){
+ const back=res=>{try{mp.conn.send({t:"engend",k:d.k,res})}catch(e){}};
+ if(!Z.zone||G.state.combat||G.state.dead||mp.pcActive)return back("flee");
+ let e=(Z.enemies||[]).find(x=>x.k===d.k);
+ if(!e){e={k:d.k,_mp:true,x:+d.x,y:+d.y,tx:+d.x,ty:+d.y,path:null,wait:0,spd:1,lost:0,repath:0,state:"chase",stun:3};Z.enemies=(Z.enemies||[]).concat([e])}
+ e.eid=d.eid||e.eid;e.grp=d.grp||1;e.name=d.name||e.name||"Enemigo";
+ mp._res=null;Z.fled=false;
+ try{Z.engage(e)}catch(x){console.error(x)}
+ if(!G.state.combat){Z.engaged=null;back("flee")}
+}
+/* marcas para saber cómo terminó un combate (victoria / muerte) */
+const _v0=G.victory;G.victory=function(){mp._res="win";return _v0.apply(this,arguments)};
+const _d0=G.death;G.death=function(){mp._res="lose";return _d0.apply(this,arguments)};
+/* el nivel junto al nombre se refresca al subir de nivel (cabecera y panel online) */
+const _cl=G.checkLevel;
+G.checkLevel=function(){
+ const l0=this.state&&this.state.player&&this.state.player.level,r=_cl.apply(this,arguments);
+ try{if(this.state.player.level!==l0){if(this.renderStatus)this.renderStatus();lvlSig()}}catch(e){}
+ return r;
+};
+function lvlSig(){
+ const s=[...mp.players.values()].map(p=>p.slot+":"+(p.lvl||1)+":"+(p.loc||"")).join();
+ if(s!==mp._sig){mp._sig=s;try{hud()}catch(e){}}
+}
 
 /* ---------- librería de red (se carga solo al usar el online) ---------- */
 let libP=null;
@@ -4936,7 +5010,7 @@ function loadPeer(){
 let tick=null,raf=0,last=0;
 function startLoops(){
  stopLoops();
- tick=setInterval(()=>{mp.role==="host"?hostTick():guestTick();hudVis()},150);
+ tick=setInterval(()=>{mp.role==="host"?hostTick():guestTick();for(const f of mp.hooks){try{f()}catch(e){console.error(e)}}hudVis()},150);
  const f=t=>{raf=requestAnimationFrame(f);const dt=Math.min(.1,(t-(last||t))/1000);last=t;smooth(dt)};raf=requestAnimationFrame(f);
 }
 function stopLoops(){clearInterval(tick);cancelAnimationFrame(raf);tick=null;raf=0;last=0}
@@ -4998,16 +5072,20 @@ function onGuestConn(conn){
    G.toast("🌐 "+mp.players.get(slot).name+" se une a la sala.");
    broadcast({t:"roster",roster:roster()});refresh();
   }else if(d.t==="pos"&&slot!=null){
-   const p=mp.players.get(slot);if(p){p.x=+d.x||0;p.y=+d.y||0;p.loc=d.loc;p.mv=!!d.mv}
+   const p=mp.players.get(slot);if(p){const ol=p.loc;p.x=+d.x||0;p.y=+d.y||0;if(validLoc(d.loc))p.loc=d.loc;p.mv=!!d.mv;if(d.lvl)p.lvl=+d.lvl||p.lvl;if(ol&&p.loc&&ol!==p.loc)G.toast("🌐 "+p.name+" viaja a "+locName(p.loc))}
   }else if(d.t==="resync"&&slot!=null){
    try{conn.send({t:"travel",silent:true,loc:G.state.world.loc,world:JSON.stringify(G.state.world)})}catch(e){}
   }else if(d.t==="bye"){try{conn.close()}catch(e){}}
-  else if(slot!=null&&mp.onHostMsg)mp.onHostMsg(slot,d);
+  else if(d.t==="cb"&&slot!=null){const p=mp.players.get(slot);if(p)p.cb=!!d.on}
+   else if(d.t==="engend"&&slot!=null){const p=mp.players.get(slot);if(p)p.cb=false;if(d.res==="win")Z.killEnemy&&Z.killEnemy(+d.k);else Z.releaseEnemy&&Z.releaseEnemy(+d.k,5)}
+   else if(d.t==="rl"&&slot!=null)onRelay(slot,d);
  });
  const drop=()=>{
   if(slot==null||mp.conns.get(slot)!==conn)return;
   const p=mp.players.get(slot);mp.conns.delete(slot);mp.players.delete(slot);
-  G.toast("🌐 "+(p?p.name:"Un jugador")+" sale de la sala.");try{mp.onDrop&&mp.onDrop(slot)}catch(e){console.error(e)}
+  G.toast("🌐 "+(p?p.name:"Un jugador")+" sale de la sala.");
+   try{for(const e of Z.enemies||[])if(e.busyBy===slot){e.busyBy=null;e.stun=3}}catch(x){}
+   const gm={k:"sys",t:"gone",slot};broadcast({t:"rl",from:slot,m:gm});try{mp.rx.sys(slot,gm)}catch(e){console.error(e)}
   broadcast({t:"roster",roster:roster()});refresh()};
  conn.on("close",drop);conn.on("error",drop);
 }
@@ -5015,22 +5093,35 @@ function hostTick(){
  if(mp.role!=="host"||!inGame())return;
  const w=G.state.world,me=mp.players.get(0);
  if(me){const i=myInfo();me.x=Z.px;me.y=Z.py;me.loc=w.loc;me.mv=moving();me.name=i.name;me.lvl=i.lvl}
- setGhosts([...mp.players.values()].filter(p=>p.slot!==0));
- const en=(Z.zone&&Z.locId===w.loc&&Z.enemies)?Z.enemies.map(e=>[e.k,e.eid||"",+e.x.toFixed(2),+e.y.toFixed(2),e.name,e.state==="chase"?1:0,e.friendly?1:0,e.moving?1:0,e.sid==null?-1:e.sid,e.stun>0?1:0]):[];
+ setGhosts([...mp.players.values()].filter(p=>p.slot!==0));lvlSig();
+ const en=(Z.zone&&Z.locId===w.loc&&Z.enemies)?Z.enemies.map(e=>[e.k,e.eid||"",+e.x.toFixed(2),+e.y.toFixed(2),e.name,e.state==="chase"?1:0,e.friendly?1:0,e.moving?1:0,e.sid==null?-1:e.sid,(e.stun>0||e.busyBy!=null)?1:0,e.grp||1]):[];
  broadcast({t:"snap",day:w.day,hour:w.hour,th:w.totalHours,loc:w.loc,cb:!!G.state.combat,
   pl:[...mp.players.values()].map(p=>[p.slot,p.name,p.lvl,+(+p.x).toFixed(2),+(+p.y).toFixed(2),p.loc,p.mv?1:0]),en});
 }
 
-/* viaje en grupo: lo decide y paga el anfitrión, todos viajan con él */
-const _travel=G.travel;
-G.travel=function(id){
- if(mp.role==="guest")return this.toast("Solo el anfitrión decide el viaje del grupo.");
- const before=this.state&&this.state.world&&this.state.world.loc;
- const r=_travel.apply(this,arguments);
- if(mp.role==="host"&&this.state&&this.state.world&&this.state.world.loc!==before)
-  setTimeout(()=>broadcast({t:"travel",loc:this.state.world.loc,world:JSON.stringify(this.state.world)}),0);
- return r;
+/* viaje individual: cada jugador (anfitrión o invitado) viaja por su cuenta con las reglas normales
+   (caminar hasta la ⇆ SALIDA, peajes, radiación...). Los demás ven dónde está cada uno en el HUD y en el mapa. */
+mp.follow=function(slot){
+ const p=mp.players.get(slot),w=G.state&&G.state.world;
+ if(!p||!p.loc||!w||slot===mp.me)return;
+ if(p.loc===w.loc)return G.toast("Ya estáis en la misma zona.");
+ if(G.state.combat)return G.toast("No puedes viajar durante un combate.");
+ try{G.closeModal()}catch(e){}
+ G.selectedMapLocation=p.loc;
+ G.setTab("map");
+ G.toast("🗺 "+p.name+" está en "+locName(p.loc)+". "+(Z.atExit?"Elige viajar en el mapa.":"Camina hasta el borde de la zona (⇆ SALIDA) para viajar."));
 };
+/* el mapa marca con 👥 las zonas donde hay otros jugadores */
+const _mvMP=G.mapView;
+G.mapView=function(){
+ let h=_mvMP.apply(this,arguments);
+ if(!mp.role)return h;
+ const by={};
+ for(const p of mp.players.values()){if(p.slot===mp.me||!validLoc(p.loc))continue;(by[p.loc]||(by[p.loc]=[])).push(p)}
+ for(const id of Object.keys(by)){
+  const bd='<span style="display:block;font-size:9px;color:#7dd3fc">👥 '+by[id].map(p=>esc(p.name)).join(", ")+'</span>';
+  h=h.replace(new RegExp('(onclick="Game\\.selectMapLocation\\(\''+id+'\'\\)"[\\s\\S]*?<strong>[^<]*</strong>)'),m=>m+bd)}
+ return h};
 
 /* ---------- INVITADO ---------- */
 function joinRoom(code){
@@ -5063,7 +5154,7 @@ function enterGuest(peer,conn,code,d){
  mp.role="guest";mp.code=code;mp.peer=peer;mp.conn=conn;mp.me=d.slot;mp.status="";mp.cb=false;mp.syncing=false;
  mp.backup=G.state.world;                       /* tu mundo queda guardado intacto */
  G.state.world=JSON.parse(d.world);             /* durante la sala juegas en el del anfitrión */
- Z.mpGuest=true;Z.locId=null;Z.enemies=[];Z.path=null;Z.keys={};Z.atExit=false;
+ mp.hostLoc=G.state.world.loc;Z.mpGuest=true;Z.locId=null;Z.enemies=[];Z.path=null;Z.keys={};Z.atExit=false;
  mp.players=new Map(d.roster.map(r=>[r.slot,r]));
  try{G.closeModal()}catch(e){}
  G.tab="zona";G.render();
@@ -5071,13 +5162,17 @@ function enterGuest(peer,conn,code,d){
 }
 function guestTick(){
  if(mp.role!=="guest"||!inGame()||!mp.conn||!mp.conn.open)return;
- try{mp.conn.send({t:"pos",x:+Z.px.toFixed(2),y:+Z.py.toFixed(2),loc:G.state.world.loc,mv:moving()})}catch(e){}
+ const lv=G.state.player.level||1,q=mp.players.get(mp.me);if(q){q.lvl=lv;q.loc=G.state.world.loc}lvlSig();
+ try{mp.conn.send({t:"pos",x:+Z.px.toFixed(2),y:+Z.py.toFixed(2),loc:G.state.world.loc,mv:moving(),lvl:lv})}catch(e){}
+ const inC=!!G.state.combat;if(inC!==mp._cbSent){mp._cbSent=inC;try{mp.conn.send({t:"cb",on:inC})}catch(e){}}
 }
 function guestMsg(d){
  if(d.t==="snap")onSnap(d);
  else if(d.t==="travel")onTravel(d);
  else if(d.t==="roster"){mp.players=new Map(d.roster.map(r=>[r.slot,r]));refresh()}
  else if(d.t==="closed")leave("El anfitrión cerró la sala.");
+ else if(d.t==="eng")onEng(d);
+ else if(d.t==="rl"){const h=mp.rx[d.m&&d.m.k];if(h)try{h(d.from,d.m)}catch(e){console.error(e)}}
  else if(mp.onGuestMsg)mp.onGuestMsg(d);
 }
 function onSnap(d){
@@ -5085,18 +5180,21 @@ function onSnap(d){
  const ch=w.hour!==d.hour||w.day!==d.day;
  w.day=d.day;w.hour=d.hour;w.totalHours=d.th;
  if(ch){try{G.updateHeader()}catch(e){}}
+ for(const a of d.pl){const q=mp.players.get(a[0]);if(q&&a[0]!==mp.me){const ol=q.loc;q.name=a[1];if(a[2])q.lvl=a[2];if(validLoc(a[5]))q.loc=a[5];if(ol&&q.loc&&ol!==q.loc)G.toast("🌐 "+q.name+" viaja a "+locName(q.loc))}}
+ /* cada jugador está en su zona: solo reflejo los enemigos del anfitrión si estamos en la misma */
+ const was=!!Z.mpGuest;mp.hostLoc=d.loc;const now=!!Z.mpGuest;
+ if(was&&!now){for(const e of Z.enemies||[]){delete e._mp;e.busyBy=null}}   /* el anfitrión se fue de mi zona: mis enemigos pasan a ser locales */
+ lvlSig();
  setGhosts(d.pl.filter(a=>a[0]!==mp.me).map(a=>({slot:a[0],name:a[1],lvl:a[2],x:a[3],y:a[4],loc:a[5],mv:!!a[6]})));
- if(d.loc!==w.loc){
-  if(!mp.syncing&&mp.conn){mp.syncing=true;try{mp.conn.send({t:"resync"})}catch(e){}setTimeout(()=>{mp.syncing=false},3000)}
- }else if(Z.zone&&Z.locId===w.loc){
+ if(now&&Z.zone&&Z.locId===w.loc){
   const old=new Map((Z.enemies||[]).map(e=>[e.k,e]));
   Z.enemies=d.en.map(a=>{
    const k=a[0];let e=old.get(k);
    if(!e||!e._mp)e={k,_mp:true,x:a[2],y:a[3],path:null,wait:0,spd:1,lost:0,repath:0};
    e.eid=a[1]||undefined;e.tx=a[2];e.ty=a[3];e.name=a[4];e.state=a[5]?"chase":"wander";e.friendly=!!a[6];e.moving=!!a[7];
-   if(a[8]>=0)e.sid=a[8];e.stun=a[9]?3:0;return e});
+   if(a[8]>=0)e.sid=a[8];e.stun=a[9]?3:0;e.grp=a[10]||1;return e});
  }
- if(d.cb&&!mp.cb){mp.cb=true;G.toast("⚔ El anfitrión está en combate.")}else if(!d.cb)mp.cb=false;
+ if(d.cb&&!mp.cb){mp.cb=true;if(now)G.toast("⚔ El anfitrión está en combate.")}else if(!d.cb)mp.cb=false;
 }
 function onTravel(d){
  const prev=G.state.world.loc;
@@ -5119,7 +5217,7 @@ function leave(msg){
  stopLoops();
  const peer=mp.peer;setTimeout(()=>{try{peer&&peer.destroy()}catch(e){}},role==="host"?500:100);
  if(role==="guest"&&mp.backup&&G.state)G.state.world=mp.backup;   /* recuperas tu mundo */
- mp.backup=null;mp.role=null;mp.code=null;mp.peer=null;mp.conn=null;mp.conns=new Map();mp.players=new Map();mp.me=null;mp.status="";mp.cb=false;
+ mp.backup=null;mp.hostLoc=null;mp.role=null;mp.code=null;mp.peer=null;mp.conn=null;mp.conns=new Map();mp.players=new Map();mp.me=null;mp.status="";mp.cb=false;
  Z.mpGuest=false;Z.ghosts=[];
  if(role==="guest"&&G.state&&G.state.world){Z.locId=null;Z.enemies=[];Z.path=null;Z.keys={};G.tab="zona";try{G.render()}catch(e){}}
  if(msg)G.toast("🌐 "+msg);
@@ -5138,6 +5236,11 @@ document.addEventListener("visibilitychange",()=>{if(mp.role==="guest"&&mp.backu
 document.addEventListener("visibilitychange",()=>{if(mp._hw&&G.state){G.state.world=mp._hw}mp._hw=null});
 
 /* ---------- interfaz ---------- */
+const zoneTag=p=>{
+ if(!p.loc)return"";const w=G.state&&G.state.world;
+ let t=' <span style="opacity:.75">📍 '+esc(locName(p.loc))+'</span>';
+ if(p.slot!==mp.me&&w&&p.loc!==w.loc)t+=' <button onclick="event.stopPropagation();Game.MP.follow('+p.slot+')" style="border:1px solid var(--line);padding:0 4px;color:#7dd3fc">➜ Ir</button>';
+ return t};
 function hud(){
  let el=document.getElementById("mpHud");
  if(!mp.role){if(el)el.remove();return}
@@ -5148,7 +5251,7 @@ function hud(){
   [...mp.players.values()].sort((a,b)=>a.slot-b.slot).map(p=>{const q=mp.pinfo&&mp.pinfo.find(x=>x.slot===p.slot);
   const ex=q?' <span style="opacity:.85">'+(q.down?'☠ CAÍDO':'❤'+Math.max(0,Math.round(q.hp))+'/'+q.maxHp+' · '+q.ap+'AP'+(q.ready?' ✔':'')+(q.fv?' 🏳':''))+'</span>':'';
   const rv=q&&q.down&&mp.canRevive&&mp.canRevive(p.slot)?' <button onclick="event.stopPropagation();Game.MP.revive('+p.slot+')" style="border:1px solid var(--line);padding:0 4px;color:#7dffb0">✚ Revivir</button>':'';
-  return '<div><span style="color:'+COL[p.slot]+'">●</span> '+esc(p.name)+(p.slot===0?" ★":"")+(p.slot===mp.me?" (tú)":"")+ex+rv+'</div>'}).join("");
+  return '<div><span style="color:'+COL[p.slot]+'">●</span> '+esc(p.name)+' <span style="opacity:.65">nv '+(p.lvl||1)+'</span>'+(p.slot===0?" ★":"")+(p.slot===mp.me?" (tú)":"")+zoneTag(p)+ex+rv+(p.slot!==mp.me&&mp.role&&mp.sameZone(p.slot)?' <button onclick="event.stopPropagation();Game.MP.trade('+p.slot+')" style="border:1px solid var(--line);padding:0 4px;color:#e8b04a">⇄ Comerciar</button>':'')+'</div>'}).join("");
  hudVis();
 }
 function hudVis(){const el=document.getElementById("mpHud"),g=document.getElementById("game");if(el)el.style.display=(g&&g.classList.contains("hidden"))?"none":"block"}
@@ -5157,19 +5260,19 @@ function refresh(){
  const m=document.getElementById("mpModal"),md=document.getElementById("modal");
  if(m&&md&&!md.classList.contains("hidden")){const v=(document.getElementById("mpCode")||{}).value;G.openOnline();const i=document.getElementById("mpCode");if(i&&v)i.value=v}
 }
-function party(){return [...mp.players.values()].sort((a,b)=>a.slot-b.slot).map(p=>'<div class="text-sm"><span style="color:'+COL[p.slot]+'">●</span> <b>'+esc(p.name)+'</b> · nv '+(p.lvl||1)+(p.slot===0?" ★ anfitrión":"")+(p.slot===mp.me?" (tú)":"")+'</div>').join("")}
+function party(){return [...mp.players.values()].sort((a,b)=>a.slot-b.slot).map(p=>'<div class="text-sm"><span style="color:'+COL[p.slot]+'">●</span> <b>'+esc(p.name)+'</b> · nv '+(p.lvl||1)+(p.slot===0?" ★ anfitrión":"")+(p.slot===mp.me?" (tú)":"")+zoneTag(p)+(p.slot!==mp.me&&mp.sameZone(p.slot)?' <button class="action" style="padding:.1rem .4rem" onclick="Game.MP.trade('+p.slot+')">⇄ Comerciar</button>':'')+'</div>').join("")}
 G.openOnline=function(){
  const st=mp.status?'<p class="text-xs mt-2" style="color:var(--crt)">'+esc(mp.status)+'</p>':"";
  let b;
  if(!inGame())b='<p class="text-sm mt-3">Carga o crea una partida primero para jugar online.</p>';
  else if(mp.role==="host")
   b='<div class="mt-3 text-[10px]" style="color:var(--crt)">CÓDIGO DE SALA</div><div class="font-display text-4xl tracking-widest important">'+mp.code+'</div>'+
-  '<p class="text-xs mt-1 opacity-80">Pásales este código a tus compañeros (máx. '+MAXP+' jugadores contigo). Mantén esta pestaña visible mientras juegáis.</p>'+
+  '<p class="text-xs mt-1 opacity-80">Pásales este código a tus compañeros (máx. '+MAXP+' jugadores contigo). Mantén esta pestaña visible mientras juegáis. Cada jugador puede viajar por su cuenta; en las zonas donde no estés tú, los enemigos los calcula cada jugador por separado.</p>'+
   '<div class="mt-3 space-y-1">'+party()+'</div>'+
   '<div class="flex gap-2 mt-4"><button class="action" onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+mp.code+'\');Game.toast(\'Código copiado.\')">Copiar código</button><button class="action red" onclick="Game.MP.close()">Cerrar sala</button></div>';
  else if(mp.role==="guest")
   b='<div class="mt-3 text-[10px]" style="color:var(--crt)">SALA '+mp.code+'</div><div class="mt-2 space-y-1">'+party()+'</div>'+
-  '<p class="text-xs mt-3 opacity-80">Juegas en el mundo del anfitrión; él decide el viaje. Tu personaje conserva el botín y la experiencia y tu mundo te espera al salir.</p>'+
+  '<p class="text-xs mt-3 opacity-80">Compartes mundo y reloj con el anfitrión, pero cada jugador viaja por su cuenta: la lista de la sala y el mapa muestran dónde está cada uno (➜ Ir te lleva al mapa con su zona marcada). Tu personaje conserva el botín y la experiencia y tu mundo te espera al salir.</p>'+
   '<div class="mt-4"><button class="action red" onclick="Game.MP.leave()">Salir de la sala</button></div>';
  else
   b='<div class="mt-3"><button class="action green" onclick="Game.MP.open()">➕ Crear sala (yo soy el anfitrión)</button></div>'+
@@ -5180,21 +5283,27 @@ G.openOnline=function(){
 };
 })();
 
-/* ===== ONLINE · combate en grupo =====
-   El anfitrión ejecuta el combate real. Cada jugador actúa con SU personaje (se "intercambia"
+/* ===== ONLINE · combates individuales con ayuda de otros jugadores =====
+   Cada jugador pelea SU combate en su propia máquina (los enemigos del mapa reaccionan a todos los jugadores).
+   Quien está en combate puede pedir ayuda (🆘): los demás ven un aviso y pueden unirse (máx. 3 en total).
+   Con ayudantes, el DUEÑO del combate ejecuta el combate real: cada jugador actúa con SU personaje (se "intercambia"
    state.player y el estado por jugador del combate mientras se resuelve su acción).
    Ronda compartida: cuando todos terminan su turno, los enemigos atacan (cada enemigo elige a un jugador).
-   Caído = puede ser reanimado (3 AP). Si caen todos: PÉRDIDA TOTAL para cada jugador (inventario, chatarra y equipo → Puños y Ropa de calle)
-   y después se aplica la muerte normal (rescate único o muerte permanente). Victoria = botín para todos
-   (quien acaba caído cobra el 50 % de XP y chatarra). Retirada = voto de la mayoría de los jugadores en pie. */
+   Caído = puede ser reanimado (3 AP). Si caen todos: PÉRDIDA TOTAL para cada jugador (inventario, chatarra y equipo →
+   Puños y Ropa de calle) y después se aplica la muerte normal (rescate único o muerte permanente).
+   Victoria = botín para todos (quien acaba caído cobra el 50 % de XP y chatarra).
+   Retirada = voto de la mayoría de los jugadores en pie.
+   Los mensajes viajan por la sala con mp.rl: cada invitado habla solo con el anfitrión, que los reenvía. */
 (function(){
-const G=Game,mp=G.MP,Z=G.Zone;
+const G=Game,mp=G.MP,Z=G.Zone,MAXP=3;
 const PER=["guard","dodge","skillCd","defStreak","pLast","bleed","supp","body"];   /* estado de combate que es de cada jugador */
 const WL=["act","skill","combatItem","grenade","endTurn"];
-let pc=null;                                                                     /* combate de grupo (solo anfitrión) */
+let pc=null;                                                                     /* combate con ayudantes (solo en la máquina del dueño) */
 mp._pc=()=>pc;
+const me=()=>mp.me==null?0:mp.me;
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const clone=o=>JSON.parse(JSON.stringify(o));
-/* pérdida total: se ejecuta sobre G.state.player (el del anfitrión o el del invitado, cada uno en su máquina) */
+/* pérdida total: se ejecuta sobre G.state.player (el del dueño o el del ayudante, cada uno en su máquina) */
 function totalLoss(){
  const p=G.state&&G.state.player;if(!p)return;
  if(p.inv)Object.keys(p.inv).forEach(k=>{p.inv[k]=0});else p.inv={};
@@ -5202,15 +5311,17 @@ function totalLoss(){
  try{G.startUnarmed()}catch(e){p.weapon="fists";p.armor="clothes";p.armorDurability=100}
 }
 const pick=(o,ks)=>{const r={};ks.forEach(k=>r[k]=o[k]);return r};
-const nameOf=s=>{const p=mp.players.get(s);return p?p.name:(s===0?"Anfitrión":"Jugador")};
+const nameOf=s=>{const p=mp.players.get(s);return p?p.name:"Jugador"};
 const aliveSlots=()=>Object.keys(pc.slots).map(Number).filter(s=>pc.slots[s].joined&&!pc.slots[s].down);
 const joined=()=>Object.keys(pc.slots).map(Number).filter(s=>pc.slots[s].joined).sort((a,b)=>a-b);
-const gc=()=>mp.role==="guest"&&mp.pcActive&&G.state&&G.state.combat;
-const _end=G.endTurn,_vic=G.victory,_death=G.death,_bc=G.beginCombat,_render=G.render,_flee=G.flee,_eit=G.enemyIntentText;
+const gc=()=>!pc&&mp.pcActive&&G.state&&G.state.combat;                         /* soy ayudante de un combate ajeno */
+const toM=(slot,m)=>{m.k="mem";mp.rl(slot,m)};                                   /* dueño → ayudante */
+const toO=m=>{m.k="own";mp.rl(mp.pcOwner,m)};                                    /* ayudante → dueño */
+const _end=G.endTurn,_vic=G.victory,_death=G.death,_render=G.render,_flee=G.flee,_eit=G.enemyIntentText;
 
 /* ---------- ejecutar algo "como" otro jugador ---------- */
 function quietOn(){
- const names=["render","autosave","save","saveSlot","log","checkAchievements","showEnding","addJournal","modal","updateHeader"],saved={};
+ const names=["render","autosave","save","saveSlot","log","checkAchievements","showEnding","addJournal","modal","updateHeader","renderStatus"],saved={};
  names.forEach(n=>{saved[n]=G[n];if(typeof saved[n]==="function")G[n]=function(){}});
  const t=G.toast;G.toast=function(m){if(pc)pc.toasts.push(m)};
  return()=>{names.forEach(n=>{if(saved[n]!==undefined)G[n]=saved[n]});G.toast=t}
@@ -5219,7 +5330,7 @@ function as(slot,fn){
  const c=G.state.combat;
  if(!pc||!c)return fn();
  const prev=pc.cur;
- if(slot===0){pc.cur=0;try{return fn()}finally{pc.cur=prev}}
+ if(slot===pc.owner){pc.cur=slot;try{return fn()}finally{pc.cur=prev}}
  const s=pc.slots[slot];if(!s||!s.p)return;
  const realP=G.state.player,realParty=G.state.party,keep=pick(c,PER);
  PER.forEach(k=>{if(s.f[k]===undefined)delete c[k];else c[k]=s.f[k]});
@@ -5235,38 +5346,77 @@ function as(slot,fn){
 }
 function reassign(){const c=G.state.combat;if(c)c.enemies.forEach(e=>{e.tgt=null});assign()}
 function assign(){
+ if(!pc)return;
  const al=aliveSlots(),c=G.state.combat;if(!al.length||!c)return;
  c.enemies.forEach(e=>{if(e.hp>0&&(e.tgt==null||!al.includes(e.tgt)))e.tgt=al[Math.random()*al.length|0]});
 }
 
-/* ---------- inicio ---------- */
-function startParty(){
- const c=G.state.combat;if(!c||pc||!mp.conns.size)return;
- pc={slots:{0:{p:G.state.player,f:{},joined:true,ready:false,down:false}},cur:0,fleeVotes:new Set(),toasts:[],phase:false,busy:false,final:false,vflag:false,pendingVictory:false};
- for(const s of mp.conns.keys())pc.slots[s]={p:null,f:{},joined:false,ready:false,down:false};
- mp.broadcast({t:"cstart"});
+/* ---------- el combate individual pasa a ser de grupo cuando entra un ayudante ---------- */
+function ensurePc(){
+ if(pc)return pc;
+ const c=G.state.combat;if(!c)return null;
+ const o=me();
+ pc={owner:o,slots:{[o]:{p:G.state.player,f:{},joined:true,ready:false,down:false}},cur:o,fleeVotes:new Set(),toasts:[],phase:false,busy:false,final:false,vflag:false,pendingVictory:false};
  assign();
- pc.timer=setTimeout(()=>{if(!pc)return;for(const s of Object.keys(pc.slots))if(!pc.slots[s].joined){mp.send(+s,{t:"cabort"});delete pc.slots[s]}afterChange()},4000);
- try{mp.pinfo=info();mp.hud()}catch(e){}
+ return pc;
 }
-G.beginCombat=function(){
- const r=_bc.apply(this,arguments);
- try{if(mp.role==="host"&&this.state&&this.state.combat&&!pc)startParty()}catch(e){console.error(e)}
- return r;
-};
 
-/* ---------- mensajes del invitado → anfitrión ---------- */
-mp.onHostMsg=function(slot,d){
- if(!pc)return;
- const s=pc.slots[slot];
- if(d.t==="pjson"){
-  if(!s||s.joined)return;
-  s.p=JSON.parse(d.player);s.joined=true;
-  as(slot,()=>{try{BODY.ensure(G)}catch(e){console.error(e)}});
+/* ---------- pedir ayuda / unirse ---------- */
+let asked=0;
+mp.help=function(){
+ const c=G.state.combat;
+ if(!mp.role||mp.players.size<2)return G.toast("No hay otros jugadores en la sala.");
+ if(!c||mp.pcActive)return;
+ if(pc&&Object.keys(pc.slots).length>=MAXP)return G.toast("El grupo ya está completo.");
+ if(Date.now()-asked<4000)return;asked=Date.now();mp._helpAsked=true;
+ mp.rl("*",{k:"help",t:"req",name:String(G.state.player.name||"Jugador").slice(0,16),enemies:c.enemies.filter(e=>e.hp>0).map(e=>e.name).slice(0,3).join(", "),loc:G.state.world.loc});
+ G.toast("🆘 Has pedido ayuda a los demás jugadores.");
+};
+function hideHelp(){const el=document.getElementById("mpHelp");if(el)el.remove();clearTimeout(mp._helpT);mp._helpOwner=null}
+mp.hideHelp=hideHelp;
+function showHelp(owner,name,enemies){
+ hideHelp();
+ const el=document.createElement("div");el.id="mpHelp";
+ el.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:64px;z-index:65;max-width:94vw;background:rgba(20,16,8,.96);border:1px solid #e8b04a;box-shadow:0 0 18px #e8b04a55;padding:8px 12px;font:12px 'Share Tech Mono',monospace;color:#f0eadb;text-align:center";
+ el.innerHTML='🆘 <b>'+esc(name)+'</b> pide ayuda'+(enemies?' contra '+esc(enemies):'')+'<div style="margin-top:6px"><button class="action green" onclick="Game.MP.joinHelp('+owner+')">⚔ Unirme al combate</button> <button class="action" onclick="Game.MP.hideHelp()">✖ Ignorar</button></div>';
+ document.body.appendChild(el);mp._helpOwner=owner;mp._helpT=setTimeout(hideHelp,30000);
+}
+mp.joinHelp=function(owner){
+ hideHelp();
+ if(G.state.combat||mp.pcActive||G.state.dead)return G.toast("Ya estás en combate.");
+ mp.pcPending=owner;
+ try{G.closeModal()}catch(e){}
+ mp.rl(owner,{k:"own",t:"join",player:JSON.stringify(G.state.player)});
+ setTimeout(()=>{if(mp.pcPending===owner&&!mp.pcActive){mp.pcPending=null;G.toast("No se pudo unir al combate.")}},5000);
+};
+mp.rx.help=function(from,d){
+ if(d.t==="req"){
+  if(G.state.combat||mp.pcActive||G.state.dead||!G.state.world)return;
+  if(d.loc&&G.state.world.loc!==d.loc)return;
+  showHelp(from,String(d.name||nameOf(from)).slice(0,16),String(d.enemies||"").slice(0,60));
+ }else if(d.t==="done"&&mp._helpOwner===from)hideHelp();
+};
+mp.hooks.push(()=>{if(mp._helpAsked&&!G.state.combat){mp._helpAsked=false;mp.rl("*",{k:"help",t:"done"})}});
+
+/* ---------- mensajes del ayudante → dueño ---------- */
+mp.rx.own=function(from,d){
+ if(d.t==="join"){
+  const c=G.state.combat;
+  if(!c||mp.pcActive||(pc&&(pc.final||Object.keys(pc.slots).length>=MAXP))||!mp.players.has(from))return toM(from,{t:"cabort"});
+  const old=pc&&pc.slots[from];if(old&&old.joined)return;
+  let pl;try{pl=JSON.parse(d.player)}catch(e){return toM(from,{t:"cabort"})}
+  if(!ensurePc())return toM(from,{t:"cabort"});
+  pc.slots[from]={p:pl,f:{},joined:true,ready:false,down:false};
+  as(from,()=>{try{BODY.ensure(G)}catch(e){console.error(e)}});
+  c.log.push("🆘 "+nameOf(from)+" se une al combate.");
+  toM(from,{t:"cstart"});
   reassign();afterChange();
- }else if(d.t==="cmd")runCmd(slot,d);
- else if(d.t==="revive")reviveCmd(slot,+d.target);
- else if(d.t==="fvote")fleeVote(slot);
+  return;
+ }
+ if(!pc)return;
+ if(d.t==="cmd")runCmd(from,d);
+ else if(d.t==="revive")reviveCmd(from,+d.target);
+ else if(d.t==="fvote")fleeVote(from);
 };
 function runCmd(slot,d){
  const s=pc&&pc.slots[slot];
@@ -5281,7 +5431,7 @@ function runCmd(slot,d){
  });
  c.target=tg0;
  try{G.updateHeader()}catch(e){}
- if(pc&&pc.toasts.length)mp.send(slot,{t:"toast",m:pc.toasts.slice(0,3)});
+ if(pc&&pc.toasts.length)toM(slot,{t:"toast",m:pc.toasts.slice(0,3)});
  afterChange();
 }
 function reviveCmd(by,target){
@@ -5290,7 +5440,7 @@ function reviveCmd(by,target){
  if(!b||!t||!b.joined||b.down||b.ready||!t.down)return;
  pc.toasts=[];let ok=false;
  as(by,()=>{const p=G.state.player;if(p.ap<3){pc.toasts.push("Necesitas 3 AP para reanimar.");return}p.ap-=3;ok=true});
- if(!ok){if(by===0&&pc.toasts[0])G.toast(pc.toasts[0]);else if(pc.toasts.length)mp.send(by,{t:"toast",m:pc.toasts});return}
+ if(!ok){if(by===pc.owner&&pc.toasts[0])G.toast(pc.toasts[0]);else if(pc.toasts.length)toM(by,{t:"toast",m:pc.toasts});return}
  doRevive(target,.35);
  G.state.combat.log.push("✚ "+nameOf(by)+" reanima a "+nameOf(target)+".");
  afterChange();
@@ -5301,19 +5451,19 @@ function doRevive(slot,frac){
  s.down=false;s.ready=true;                                   /* se reincorpora la próxima ronda */
 }
 mp.canRevive=slot=>{
- const me=(mp.pinfo||[]).find(x=>x.slot===mp.me),t=(mp.pinfo||[]).find(x=>x.slot===slot);
- return !!(me&&t&&!me.down&&!me.ready&&me.ap>=3&&t.down&&G.state&&G.state.combat);
+ const me_=(mp.pinfo||[]).find(x=>x.slot===mp.me),t=(mp.pinfo||[]).find(x=>x.slot===slot);
+ return !!(me_&&t&&!me_.down&&!me_.ready&&me_.ap>=3&&t.down&&G.state&&G.state.combat);
 };
 mp.revive=slot=>{
- if(mp.role==="host")reviveCmd(0,slot);
- else if(mp.role==="guest"&&mp.conn)try{mp.conn.send({t:"revive",target:slot})}catch(e){}
+ if(pc)reviveCmd(me(),slot);
+ else if(gc())toO({t:"revive",target:slot});
 };
 
-/* ---------- caer / terminar turno / victoria (solo en combate de grupo) ---------- */
+/* ---------- caer / terminar turno / victoria (solo con ayudantes) ---------- */
 function markDown(slot){
  const s=pc.slots[slot];if(!s||s.down)return;
  s.down=true;s.ready=true;
- pc.fleeVotes.delete(slot);const p=slot===0?s.p:s.p;if(p)p.ap=0;
+ pc.fleeVotes.delete(slot);const p=s.p;if(p)p.ap=0;
  G.state.combat.log.push("☠ "+nameOf(slot)+" cae al suelo. ¡Un compañero puede reanimarlo!");
 }
 G.death=function(){
@@ -5336,8 +5486,8 @@ G.endTurn=function(){
  return _end.apply(this,arguments);
 };
 G.flee=function(){
- if(gc()){try{mp.conn.send({t:"fvote"})}catch(e){}return}
- if(pc&&!pc.final&&G.state.combat){if(!pc.phase)fleeVote(0);return}
+ if(gc()){toO({t:"fvote"});return}
+ if(pc&&!pc.final&&G.state.combat){if(!pc.phase)fleeVote(pc.owner);return}
  return _flee.apply(this,arguments);
 };
 /* retirada del grupo: cada jugador en pie vota (gratis, se puede retirar el voto); con mayoría se intenta.
@@ -5364,10 +5514,13 @@ function tryFlee(){
 const _cv2=G.combatView;
 G.combatView=function(){
  let h=_cv2.apply(this,arguments);
- if(typeof h==="string"&&(pc||mp.pcActive))h=h.split("Retirada · 3 AP").join("🏳 Votar retirada");
+ if(typeof h!=="string")return h;
+ if(pc||mp.pcActive)h=h.split("Retirada · 3 AP").join("🏳 Votar retirada");
+ if(mp.role&&mp.players.size>1&&!mp.pcActive&&this.state&&this.state.combat&&(!pc||Object.keys(pc.slots).length<MAXP))
+  h+='<div class="mt-2"><button class="action gold" onclick="Game.MP.help()">🆘 Pedir ayuda a los demás jugadores</button></div>';
  return h;
 };
-["act","skill","combatItem","grenade"].forEach(n=>{
+[ "act","skill","combatItem","grenade"].forEach(n=>{
  const o=G[n];
  G[n]=function(){
   if(gc()){sendCmd(n,Array.from(arguments));return}
@@ -5376,9 +5529,9 @@ G.combatView=function(){
  };
 });
 function sendCmd(fn,args){
- const c=G.state.combat;if(!c||!mp.conn)return;
+ const c=G.state.combat;if(!c||mp.pcOwner==null)return;
  const a=args.filter(x=>typeof x==="string"||typeof x==="number").slice(0,2);
- try{mp.conn.send({t:"cmd",fn,args:a,tg:c.target})}catch(e){}
+ toO({t:"cmd",fn,args:a,tg:c.target});
 }
 G.render=function(){
  const r=_render.apply(this,arguments);
@@ -5430,7 +5583,7 @@ function runPhase(){
  try{G.updateHeader()}catch(e){}
 }
 
-/* ---------- estado → invitados ---------- */
+/* ---------- estado → ayudantes ---------- */
 function info(){
  return joined().map(s=>{
   const sl=pc.slots[s];let o={slot:s,hp:0,maxHp:0,ap:0,maxAp:0};
@@ -5446,10 +5599,10 @@ function ser(c){
 function pushAll(){
  if(!pc)return;const c=G.state.combat;if(!c)return;
  const party=info();mp.pinfo=party;mp.hud();
- for(const s of mp.conns.keys()){
-  const sl=pc.slots[s];if(!sl||!sl.joined)continue;
+ for(const s of joined()){
+  if(s===pc.owner)continue;
   let cs,ps;as(s,()=>{cs=ser(c);ps=JSON.stringify(G.state.player)});
-  mp.send(s,{t:"cstate",c:cs,p:ps,party});
+  toM(s,{t:"cstate",c:cs,p:ps,party});
  }
 }
 
@@ -5461,7 +5614,7 @@ function afterChange(){
   for(let guard=0;guard<4&&pc&&!pc.final;guard++){
    const c=G.state.combat;
    if(!c)return endFlee();
-   if(pc.fleeVotes.size&&tryFlee()==="ok"){G.state.combat=null;endFlee();try{G.render()}catch(e){}return}
+   if(pc.fleeVotes.size&&tryFlee()==="ok"){G.state.combat=null;if(Z.engaged)Z.fled=true;endFlee();try{G.render()}catch(e){}return}
    if(pc.pendingVictory){pc.pendingVictory=false;pc.vflag=false;if(c.enemies.every(e=>e.hp<=0))return endWin()}
    const al=aliveSlots();
    if(!al.length)return wipe();
@@ -5476,7 +5629,7 @@ function afterChange(){
  }finally{if(pc)pc.busy=false}
 }
 function endWin(){
- const P=pc,c0=G.state.combat;P.final=true;clearTimeout(P.timer);
+ const P=pc,c0=G.state.combat,O=P.owner;P.final=true;
  const slots=joined();
  const half=(on,fn)=>{
   if(!on)return fn();
@@ -5488,80 +5641,215 @@ function endWin(){
  slots.forEach(s=>{if(P.slots[s].down)as(s,()=>{const b=G.state.combat.body;if(b)["head","torso"].forEach(k=>{if(b[k]&&b[k].hp<=0){b[k].hp=Math.max(1,Math.round(b[k].max*.2));b[k].broken=false}})})});
  slots.forEach(s=>as(s,()=>{void G.state.player.hp}));      /* refresca el valor guardado de vida */
  const realW=G.state.world,realParty=G.state.party,res={};
- try{half(downAtEnd.includes(0),()=>_vic.call(G))}catch(e){console.error(e)}                  /* anfitrión: victoria real */
+ try{half(downAtEnd.includes(O),()=>_vic.call(G))}catch(e){console.error(e)}                  /* dueño: victoria real */
  for(const s of slots){
-  if(s===0)continue;
+  if(s===O)continue;
   const sl=P.slots[s],before={lvl:sl.p.level};
-  G.state.combat=c0;G.state.world=clone(realW);            /* mundo de usar y tirar: solo el anfitrión cambia el mundo */
+  G.state.combat=c0;G.state.world=clone(realW);            /* mundo de usar y tirar: solo el dueño cambia su mundo */
   try{as(s,()=>{half(downAtEnd.includes(s),()=>_vic.call(G))})}catch(e){console.error(e)}
   G.state.world=realW;G.state.party=realParty;
   res[s]={p:JSON.stringify(sl.p),lvl:sl.p.level>before.lvl?sl.p.level:0};
  }
  G.state.combat=null;G.state.world=realW;
- downAtEnd.forEach(s=>{const m="Terminaste caído: botín y XP al 50 %.";s===0?G.toast(m):mp.send(s,{t:"toast",m:[m]})});
- for(const s of slots)if(s!==0)mp.send(s,{t:"cend",win:true,p:res[s].p,lvl:res[s].lvl});
+ downAtEnd.forEach(s=>{const m="Terminaste caído: botín y XP al 50 %.";s===O?G.toast(m):toM(s,{t:"toast",m:[m]})});
+ for(const s of slots)if(s!==O)toM(s,{t:"cend",win:true,p:res[s].p,lvl:res[s].lvl});
  pc=null;mp.pinfo=null;mp.hud();
  try{G.render()}catch(e){}
 }
 function endFlee(){
- const P=pc;P.final=true;clearTimeout(P.timer);
+ const P=pc,O=P.owner;P.final=true;
  for(const s of joined()){
   const sl=P.slots[s],p=sl.p;
   if(sl.down||p.hp<=0)p.hp=Math.max(1,Math.round(p.maxHp*.2));
-  if(s!==0)mp.send(s,{t:"cend",win:false,p:JSON.stringify(p)});
+  if(s!==O)toM(s,{t:"cend",win:false,p:JSON.stringify(p)});
  }
  pc=null;mp.pinfo=null;mp.hud();
 }
 function wipe(){
- const P=pc;P.final=true;clearTimeout(P.timer);
- for(const s of joined())if(s!==0)mp.send(s,{t:"wipe"});
+ const P=pc;P.final=true;
+ for(const s of joined())if(s!==P.owner)toM(s,{t:"wipe"});
  pc=null;mp.pinfo=null;mp.hud();
  G.toast("☠ Todo el grupo ha caído: pérdida total de inventario, chatarra y equipo.");
  totalLoss();
  _death.call(G);
 }
 
-/* ---------- INVITADO: refleja el combate del anfitrión ---------- */
+/* ---------- AYUDANTE: refleja el combate del dueño ---------- */
 function applyPlayer(pd){
  const p=G.state.player,cb=G.state.combat;
  G.state.combat=null;                                           /* así el 'hp' del cuerpo se escribe sin tocar las partes */
  for(const k in pd){try{p[k]=pd[k]}catch(e){}}
  G.state.combat=cb;
 }
-mp.onGuestMsg=function(d){
+function memberEnd(){mp.pcActive=false;mp.pcOwner=null;mp.pcPending=null;mp.pinfo=null;if(G.state)G.state.combat=null;try{mp.hud()}catch(e){}}
+mp.rx.mem=function(from,d){
  if(d.t==="cstart"){
-  mp.pcActive=true;Z.keys={};Z.path=null;
+  mp.pcActive=true;mp.pcOwner=from;mp.pcPending=null;Z.keys={};Z.path=null;
   try{G.closeModal()}catch(e){}
-  try{mp.conn.send({t:"pjson",player:JSON.stringify(G.state.player)})}catch(e){}
+  G.toast("⚔ Te has unido al combate de "+nameOf(from)+".");
  }else if(d.t==="cstate"){
+  if(!mp.pcActive||mp.pcOwner!==from)return;
   const cc=JSON.parse(d.c);
   cc.enemies.forEach(e=>{for(const k in e){const v=e[k];if(v&&typeof v==="object"&&!Array.isArray(v)&&v.$ref!=null)e[k]=cc.enemies[v.$ref]}});
-  const cb=G.state.combat;G.state.combat=null;applyPlayer(JSON.parse(d.p));
-  G.state.combat=cc;mp.pcActive=true;mp.pinfo=d.party;Z.keys={};Z.path=null;
+  G.state.combat=null;applyPlayer(JSON.parse(d.p));
+  G.state.combat=cc;mp.pinfo=d.party;Z.keys={};Z.path=null;
   mp.hud();G.render();
  }else if(d.t==="cend"){
-  mp.pcActive=false;mp.pinfo=null;
+  if(mp.pcOwner!==from)return;
+  mp.pcActive=false;mp.pcOwner=null;mp.pinfo=null;
   G.state.combat=null;applyPlayer(JSON.parse(d.p));
   if(d.win){G.toast("★ Victoria del grupo: botín y experiencia para todos.");if(d.lvl)G.toast("¡Nivel "+d.lvl+"!")}
   else G.toast("El grupo se retira del combate.");
   mp.hud();G.render();try{G.autosave()}catch(e){}
  }else if(d.t==="wipe"){
-  mp.pcActive=false;mp.pinfo=null;mp.hud();
+  if(mp.pcOwner!==from)return;
+  mp.pcActive=false;mp.pcOwner=null;mp.pinfo=null;mp.hud();
   G.toast("☠ El grupo ha caído: pérdida total de inventario, chatarra y equipo.");
   try{totalLoss();G.death()}catch(e){console.error(e)}
- }else if(d.t==="cabort"){mp.pcActive=false;mp.pinfo=null;mp.hud();G.toast("No has llegado a tiempo al combate del grupo.")
+ }else if(d.t==="cabort"){
+  mp.pcPending=null;
+  if(mp.pcActive&&mp.pcOwner===from){memberEnd();try{G.render()}catch(e){}}
+  else G.toast("Ese combate ya ha terminado o no admite más jugadores.");
  }else if(d.t==="toast"){(d.m||[]).forEach(m=>G.toast(m))}
 };
-mp.onDrop=function(slot){
- if(!pc)return;
- delete pc.slots[slot];pc.fleeVotes.delete(slot);
- reassign();afterChange();
-};
-mp.onLeave=function(role){
- if(role==="host"&&pc){clearTimeout(pc.timer);pc=null;mp.pinfo=null}
- if(role==="guest"&&mp.pcActive){mp.pcActive=false;mp.pinfo=null;if(G.state)G.state.combat=null}
+mp.gone.push(slot=>{
+ if(pc&&pc.slots[slot]&&slot!==pc.owner){pc.fleeVotes.delete(slot);delete pc.slots[slot];reassign();afterChange()}
+ if(mp.pcActive&&mp.pcOwner===slot){memberEnd();G.toast("El dueño del combate se ha desconectado.");try{G.render()}catch(e){}}
+});
+mp.onLeave=function(){
+ if(pc){pc=null;mp.pinfo=null}
+ if(mp.pcActive){memberEnd()}
+ mp.pcPending=null;hideHelp();
 };
 })();
+
+/* ===== ONLINE · comercio entre jugadores =====
+   Cada jugador ofrece un objeto (cantidad) y/o chatarra. Cualquier cambio anula las aceptaciones.
+   Cuando los dos aceptan, cada uno aparta lo suyo (depósito), se lo envía al otro y, al recibir lo del otro, lo recibe.
+   Si algo falla, el que ya había apartado recupera su oferta. */
+(function(){
+const G=Game,mp=G.MP;
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let T=null;
+const pl=()=>G.state&&G.state.player;
+const nameOf=s=>{const p=mp.players.get(s);return p?p.name:"Jugador"};
+const itemName=id=>(DB.items[id]&&DB.items[id].name)||id;
+const avail=id=>{const p=pl();return Math.max(0,((p.inv&&p.inv[id])||0)-((p.weapon===id||p.armor===id)?1:0))};
+const tradable=()=>Object.keys(pl().inv||{}).filter(k=>avail(k)>0&&k!=="fists"&&k!=="clothes"&&!(DB.items[k]&&DB.items[k].nosell));
+const num=(v,max)=>Math.max(0,Math.min(max,Math.floor(+v||0)));
+const clean=o=>({item:typeof o.item==="string"?o.item.slice(0,40):"",qty:num(o.qty,999),scrap:num(o.scrap,99999),v:num(o.v,1e9)});
+const txt=o=>{const a=[];if(o.item&&o.qty>0)a.push(o.qty+"× "+esc(itemName(o.item)));if(o.scrap>0)a.push(o.scrap+"⚙ chatarra");return a.length?a.join(" + "):"nada"};
+const empty=o=>!(o.item&&o.qty>0)&&!(o.scrap>0);
+const send=m=>{m.k="tr";if(T)mp.rl(T.peer,m)};
+
+mp.trade=function(slot){
+ if(!mp.role||slot===mp.me||!mp.players.has(slot))return;
+ if(!mp.sameZone(slot))return G.toast("Tienes que estar en la misma zona que "+nameOf(slot)+" para comerciar.");
+ if(G.state.combat||mp.pcActive)return G.toast("No puedes comerciar en combate.");
+ if(T&&T.peer!==slot)return G.toast("Ya estás comerciando con otro jugador.");
+ try{G.closeModal()}catch(e){}
+ if(!T)open(slot);
+ send({t:"open"});
+};
+function open(peer){
+ T={peer,mine:{item:"",qty:0,scrap:0,v:0},theirs:{item:"",qty:0,scrap:0,v:0},myOk:false,theirOk:false,esc:false,theirEsc:null};
+ const opts=tradable().map(k=>'<option value="'+esc(k)+'">'+esc(itemName(k))+' (x'+avail(k)+')</option>').join("");
+ const el=document.createElement("div");el.id="mpTrade";
+ el.style.cssText="position:fixed;inset:0;z-index:66;background:#000b;display:flex;align-items:center;justify-content:center;padding:12px";
+ el.innerHTML='<div class="panel p-4" style="max-width:430px;width:100%;max-height:92vh;overflow:auto">'+
+  '<h2 class="font-display text-2xl">⇄ COMERCIO con '+esc(nameOf(peer))+'</h2>'+
+  '<div class="mt-3 text-[10px]" style="color:var(--crt)">TÚ OFRECES</div>'+
+  '<div class="flex gap-2 mt-1 flex-wrap"><select id="trItem" class="px-2 py-1" style="flex:1;min-width:140px"><option value="">— ningún objeto —</option>'+opts+'</select>'+
+  '<input id="trQty" type="number" min="0" value="0" class="px-2 py-1" style="width:70px" title="Cantidad"></div>'+
+  '<div class="mt-2 text-sm">Chatarra ⚙ <input id="trScrap" type="number" min="0" value="0" class="px-2 py-1" style="width:90px"> <span class="text-[10px] opacity-70">(tienes '+(pl().scrap||0)+')</span></div>'+
+  '<div class="mt-4 text-[10px]" style="color:var(--crt)">'+esc(nameOf(peer)).toUpperCase()+' OFRECE</div>'+
+  '<div id="trTheirs" class="text-sm mt-1">nada</div>'+
+  '<div id="trState" class="text-xs mt-3" style="min-height:1.4em;color:#7dffb0"></div>'+
+  '<div class="flex gap-2 mt-3"><button id="trOk" class="action green">✔ Aceptar</button><button class="action red" onclick="Game.MP.tradeCancel()">✖ Cancelar</button></div>'+
+  '</div>';
+ document.body.appendChild(el);
+ ["trItem","trQty","trScrap"].forEach(id=>el.querySelector("#"+id).addEventListener("change",setMine));
+ el.querySelector("#trOk").addEventListener("click",accept);
+ upd();
+}
+function setMine(){
+ if(!T||T.esc)return;
+ const it=document.getElementById("trItem").value;
+ let q=num(document.getElementById("trQty").value,999);
+ if(it){q=Math.min(q||1,avail(it))}else q=0;
+ const sc=num(document.getElementById("trScrap").value,pl().scrap||0);
+ document.getElementById("trQty").value=q;document.getElementById("trScrap").value=sc;
+ T.mine={item:it,qty:q,scrap:sc,v:T.mine.v+1};T.myOk=false;T.theirOk=false;
+ send({t:"offer",o:T.mine});upd();
+}
+function accept(){
+ if(!T||T.myOk||T.esc||(empty(T.mine)&&empty(T.theirs)))return;
+ T.myOk=true;send({t:"ok",mv:T.mine.v,tv:T.theirs.v});tryCommit();upd();
+}
+function upd(){
+ if(!T)return;
+ const a=document.getElementById("trTheirs"),s=document.getElementById("trState"),b=document.getElementById("trOk");
+ if(a)a.innerHTML=txt(T.theirs);
+ if(s)s.textContent=(T.myOk?"✔ Has aceptado. ":"")+(T.theirOk?"✔ "+nameOf(T.peer)+" ha aceptado.":"")+((T.myOk&&!T.theirOk)?"Esperando al otro jugador…":"");
+ if(b)b.disabled=T.myOk||T.esc||(empty(T.mine)&&empty(T.theirs));
+}
+function tryCommit(){
+ if(!T||!T.myOk||!T.theirOk||T.esc)return;
+ const p=pl(),o=T.mine;
+ if((o.item&&o.qty>avail(o.item))||o.scrap>(p.scrap||0)){
+  send({t:"abort",why:nameOf(mp.me)+" ya no tiene lo ofrecido."});G.toast("Ya no tienes lo que ofrecías: intercambio cancelado.");return close();
+ }
+ if(o.item&&o.qty>0)p.inv[o.item]=(p.inv[o.item]||0)-o.qty;
+ p.scrap=(p.scrap||0)-o.scrap;
+ T.esc=true;
+ send({t:"commit",o:{item:o.item,qty:o.qty,scrap:o.scrap}});
+ final();
+}
+function grant(o){
+ const p=pl();
+ if(o.item&&o.qty>0)p.inv[o.item]=(p.inv[o.item]||0)+o.qty;
+ if(o.scrap>0)p.scrap=(p.scrap||0)+o.scrap;
+}
+function final(){
+ if(!T||!T.esc||!T.theirEsc)return;
+ grant(T.theirEsc);
+ G.toast("⇄ Intercambio completado: recibes "+txt(T.theirEsc).replace(/<[^>]*>/g,"")+".");
+ close();try{G.render()}catch(e){}try{G.autosave()}catch(e){}
+}
+function refund(){if(T&&T.esc&&!T.theirEsc){grant(T.mine);T.esc=false;try{G.render()}catch(e){}}}
+function close(){const el=document.getElementById("mpTrade");if(el)el.remove();T=null}
+mp.tradeCancel=function(){
+ if(!T)return;
+ const wasEsc=T.esc&&!T.theirEsc;
+ send({t:"cancel"});
+ if(wasEsc)refund();
+ close();
+};
+mp.rx.tr=function(from,m){
+ if(m.t==="open"){
+  if(G.state.combat||mp.pcActive||G.state.dead||(T&&T.peer!==from)||!mp.sameZone(from)){mp.rl(from,{k:"tr",t:"busy"});return}
+  if(!T){open(from);G.toast("⇄ "+nameOf(from)+" quiere comerciar contigo.")}
+  return;
+ }
+ if(!T||T.peer!==from)return;
+ if(m.t==="busy"){G.toast(nameOf(from)+" no puede comerciar ahora.");close()}
+ else if(m.t==="offer"&&m.o){T.theirs=clean(m.o);T.myOk=false;T.theirOk=false;upd()}
+ else if(m.t==="ok"){
+  if(m.mv===T.theirs.v&&m.tv===T.mine.v){T.theirOk=true;tryCommit();upd()}
+  else send({t:"offer",o:T.mine});                          /* desincronizado: reenvío mi oferta */
+ }
+ else if(m.t==="commit"&&m.o){T.theirEsc=clean(m.o);final()}
+ else if(m.t==="abort"||m.t==="cancel"){
+  if(T.esc&&!T.theirEsc)refund();
+  G.toast(m.t==="cancel"?nameOf(from)+" canceló el intercambio.":String(m.why||"Intercambio cancelado."));close();
+ }
+};
+mp.gone.push(slot=>{if(T&&T.peer===slot){refund();G.toast("El otro jugador salió de la sala: intercambio cancelado.");close()}});
+mp.hooks.push(()=>{if(T&&(G.state.combat||mp.pcActive)){const was=T.esc&&!T.theirEsc;send({t:"cancel"});if(was)refund();G.toast("Combate: intercambio cancelado.");close()}});
+const _ol=mp.onLeave;
+mp.onLeave=function(){try{_ol&&_ol.apply(this,arguments)}catch(e){console.error(e)}if(T){refund();close()}};
+})();
+
 </script>
 </body>
 </html>
