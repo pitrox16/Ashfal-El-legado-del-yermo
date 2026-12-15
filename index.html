@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ASHFAL: El Legado del Yermo · Versión 84</title>
+<title>ASHFAL: El Legado del Yermo · Versión 87</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -340,6 +340,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;b
    <button class="action" onclick="Game.toggleTheme()">◐ COLOR CRT</button>
    <button class="action" onclick="Game.toggleAudio()">♫ AUDIO</button>
    <button class="action" id="btnTouch" onclick="Game.toggleTouch()">✋ TÁCTIL</button>
+   <button class="action" id="btnHud" onclick="Game.toggleHud()">🖥 HUD: ORDENADOR</button>
   </div>
  </div>
 </header>
@@ -4676,6 +4677,8 @@ const css=`
 #tbtn.on{display:flex}#tbtn:active{transform:scale(.92)}
 #tback{position:fixed;right:96px;bottom:96px;width:58px;height:58px;border-radius:50%;z-index:60;display:none;align-items:center;justify-content:center;font:700 20px/1 var(--font-display,sans-serif);color:#1b1208;background:radial-gradient(circle at 35% 30%,#f3c46a,#b8731c);border:3px solid #3a2410;box-shadow:0 3px 10px rgba(0,0,0,.6);touch-action:manipulation;-webkit-user-select:none;user-select:none}
 #tback.on{display:flex}#tback:active{transform:scale(.92)}
+#tbtn .grip,#tback .grip{position:absolute;top:-10px;right:-10px;width:30px;height:30px;border-radius:50%;background:#1b1208;color:#f3c46a;border:2px solid #f3c46a;font:700 15px/26px sans-serif;text-align:center;touch-action:none;cursor:move;box-shadow:0 2px 6px rgba(0,0,0,.6)}
+#tbtn .rsz,#tback .rsz{position:absolute;bottom:-10px;right:-10px;width:30px;height:30px;border-radius:50%;background:#1b1208;color:#f3c46a;border:2px solid #f3c46a;font:700 15px/26px sans-serif;text-align:center;touch-action:none;cursor:nwse-resize;box-shadow:0 2px 6px rgba(0,0,0,.6)}
 #btnTouch.sel{outline:1px solid var(--crt);background:rgba(232,160,42,.18)}
 `;
 document.head.insertAdjacentHTML("beforeend",`<style>${css}</style>`);
@@ -4684,6 +4687,29 @@ pad.innerHTML='<div class="hint">MUEVE<br>AQUÍ</div><div class="base"><div clas
 const btn=document.createElement("div");btn.id="tbtn";btn.textContent="E";btn.setAttribute("aria-label","Interactuar");
 const back=document.createElement("div");back.id="tback";back.textContent="B";back.setAttribute("aria-label","Atrás / cancelar");
 document.body.appendChild(pad);document.body.appendChild(btn);document.body.appendChild(back);
+/* esquina ✥ (arriba a la derecha de cada botón): arrástrala para colocar el botón donde quieras */
+function mkGrip(el,key,lbl){
+ const t=document.createElement("span");t.textContent=lbl;el.textContent="";el.appendChild(t);
+ const g=document.createElement("span");g.className="grip";g.textContent="✥";g.setAttribute("aria-label","Mover botón");el.appendChild(g);
+ const z=document.createElement("span");z.className="rsz";z.textContent="⤡";z.setAttribute("aria-label","Cambiar tamaño");el.appendChild(z);
+ function setSize(px){px=Math.round(Math.max(48,Math.min(170,px)));el.style.width=px+"px";el.style.height=px+"px";t.style.fontSize=Math.round(px*.34)+"px";return px}
+ try{const sz=parseInt(localStorage.getItem("ashfal_tsize_"+key));if(sz)setSize(sz)}catch(e){}
+ let rs=null;
+ z.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();rs={id:e.pointerId,x:e.clientX,y:e.clientY,w:el.offsetWidth};try{z.setPointerCapture(e.pointerId)}catch(_){}});
+ z.addEventListener("pointermove",e=>{if(!rs||e.pointerId!==rs.id)return;e.preventDefault();setSize(rs.w+((e.clientX-rs.x)+(e.clientY-rs.y))/2)});
+ const endR=()=>{if(!rs)return;rs=null;try{localStorage.setItem("ashfal_tsize_"+key,String(el.offsetWidth))}catch(_){}};
+ z.addEventListener("pointerup",endR);z.addEventListener("pointercancel",endR);
+ function place(l,tp){const w=el.offsetWidth||64,h=el.offsetHeight||64;l=Math.max(0,Math.min(innerWidth-w,l));tp=Math.max(0,Math.min(innerHeight-h,tp));
+  el.style.left=l+"px";el.style.top=tp+"px";el.style.right="auto";el.style.bottom="auto";return [l,tp]}
+ try{const sv=JSON.parse(localStorage.getItem("ashfal_tpos_"+key));if(sv)requestAnimationFrame(()=>place(sv[0]*innerWidth,sv[1]*innerHeight))}catch(e){}
+ let drag=null;
+ g.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();const r=el.getBoundingClientRect();drag={id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top};try{g.setPointerCapture(e.pointerId)}catch(_){}});
+ g.addEventListener("pointermove",e=>{if(!drag||e.pointerId!==drag.id)return;e.preventDefault();place(e.clientX-drag.dx,e.clientY-drag.dy)});
+ const end=e=>{if(!drag)return;drag=null;const r=el.getBoundingClientRect();try{localStorage.setItem("ashfal_tpos_"+key,JSON.stringify([r.left/innerWidth,r.top/innerHeight]))}catch(_){}};
+ g.addEventListener("pointerup",end);g.addEventListener("pointercancel",end);
+ window.addEventListener("resize",()=>{if(el.style.left){const r=el.getBoundingClientRect();place(r.left,r.top)}});
+}
+mkGrip(btn,"E","E");mkGrip(back,"B","B");
 const base=pad.querySelector(".base"),knob=pad.querySelector(".knob");
 let on=false,pid=null,cx=0,cy=0;const R=48;
 try{on=localStorage.getItem("ashfal_touch")==="1"}catch(e){}
@@ -4729,6 +4755,96 @@ setInterval(sync,250);
 G.toggleTouch=function(){on=!on;try{localStorage.setItem("ashfal_touch",on?"1":"0")}catch(e){}
  if(!on)release();sync();this.toast(on?"Control táctil activado: arrastra con el pulgar en la zona izquierda para moverte; botón E para interactuar.":"Control táctil desactivado.")};
 sync();
+})();
+
+</script>
+<script>
+/* ===== HUD: modo ORDENADOR / modo TELÉFONO ===== */
+(function(){
+const G=Game,Z=G.Zone;
+let mode="pc";try{mode=localStorage.getItem("ashfal_hud")==="phone"?"phone":"pc"}catch(e){}
+const css=`
+body.hud-phone{font-size:14px;-webkit-text-size-adjust:100%}
+body.hud-phone main{padding:4px!important}
+body.hud-phone header{position:relative!important}
+body.hud-phone header>div{padding:4px 6px!important;gap:4px!important}
+body.hud-phone header .font-display{font-size:15px!important;letter-spacing:.08em!important}
+body.hud-phone header .font-display span{display:none}
+body.hud-phone header .text-xs{font-size:11px!important;gap:6px 10px!important}
+body.hud-phone header>div>div.flex.gap-1{flex-wrap:nowrap!important;overflow-x:auto;width:100%;gap:4px!important;padding-bottom:3px;-webkit-overflow-scrolling:touch}
+body.hud-phone header .action{white-space:nowrap;flex:0 0 auto;font-size:11px!important;padding:8px 10px!important;min-height:38px}
+body.hud-phone .panel{padding:8px!important;clip-path:none!important}
+body.hud-phone .action{min-height:36px}
+body.hud-phone #toasts{left:8px!important;right:8px!important;top:6px!important}
+body.hud-phone #toasts>*{font-size:12px!important}
+/* mapa */
+body.hud-phone #zoneBar{flex-wrap:nowrap;overflow-x:auto;gap:4px;padding:4px;-webkit-overflow-scrolling:touch}
+body.hud-phone #zoneBar .action{flex:0 0 auto;white-space:nowrap;font-size:11px;padding:6px 9px;min-height:36px}
+body.hud-phone #zoneBar small{display:none}
+body.hud-phone #zoneHelp{display:none}
+body.hud-phone #zoneCanvas{cursor:default}
+body.hud-phone #zonePanel{left:8px;right:8px;width:auto;bottom:84px;max-height:42%}
+body.hud-phone #view.ov{top:46px;left:0;right:0;width:100%;transform:none;max-height:calc(100% - 46px);padding:8px;border-left:0;border-right:0}
+body.hud-phone #view .ov-bar{top:-8px}
+body.hud-phone #view .ov-bar b{font-size:15px!important}
+body.hud-phone #view .grid{grid-template-columns:minmax(0,1fr)!important}
+body.hud-phone #view .grid.grid-cols-2,body.hud-phone #view .grid.sm\\:grid-cols-5{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+body.hud-phone #view .text-\\[8px\\],body.hud-phone #view .text-\\[9px\\],body.hud-phone #view .text-\\[10px\\]{font-size:11px!important}
+body.hud-phone #view h2.font-display{font-size:20px!important}
+body.hud-phone #view .cx-row{flex-wrap:wrap;gap:6px}
+body.hud-phone #view .cx-btn{min-height:36px}
+body.hud-phone #view table{display:block;overflow-x:auto}
+body.hud-phone .pt-btn{padding:9px 8px;font-size:12px}
+body.hud-phone .pt-btn b{font-size:13px}
+/* ventanas emergentes */
+body.hud-phone #modal{padding:6px!important;align-items:flex-end!important}
+body.hud-phone #modal>.panel{max-width:100%!important;max-height:92vh!important;padding:10px!important}
+body.hud-phone #modal h2{font-size:22px!important}
+/* pantalla de inicio */
+body.hud-phone #title{padding-top:6px!important;padding-bottom:6px!important}
+body.hud-phone #title h1{font-size:46px!important;letter-spacing:.08em!important}
+body.hud-phone #title h2{font-size:17px!important;letter-spacing:.1em!important}
+body.hud-phone #title input,body.hud-phone #title select,body.hud-phone #modal input,body.hud-phone #modal select{font-size:16px!important}
+body.hud-phone #title .grid{grid-template-columns:minmax(0,1fr)!important}
+body.hud-phone #title .action{min-height:44px}
+body.hud-phone #title .font-display.text-lg{font-size:15px!important}
+/* creador de personaje */
+body.hud-phone #creator{padding:6px}
+body.hud-phone #creator .cbox{padding:10px}
+body.hud-phone #creator h2{font-size:20px}
+body.hud-phone #creator .grid{grid-template-columns:1fr}
+body.hud-phone #creator canvas{max-width:200px}
+body.hud-phone #creator .chip{padding:9px 11px;font-size:13px}
+/* botones táctiles un poco mayores */
+body.hud-phone #tbtn{width:74px;height:74px;right:14px;bottom:112px}
+body.hud-phone #tback{width:62px;height:62px;right:98px;bottom:92px}
+#btnHud.sel{outline:1px solid var(--crt);background:rgba(232,160,42,.18)}
+`;
+document.head.insertAdjacentHTML("beforeend",`<style id="hudCss">${css}</style>`);
+function fitPhone(){
+ const cv=Z.canvas;if(!cv||mode!=="phone")return;
+ const par=cv.parentElement,w=Math.max(280,Math.min(1400,par.clientWidth||innerWidth));
+ const bar=document.getElementById("zoneBar"),hdr=document.querySelector("header");
+ const used=(hdr?hdr.getBoundingClientRect().height:0)+(bar?bar.getBoundingClientRect().height:0)+14;
+ const h=Math.max(260,Math.round(innerHeight-used));
+ if(cv.width!==w)cv.width=w;if(cv.height!==h)cv.height=h;
+}
+function apply(){
+ document.body.classList.toggle("hud-phone",mode==="phone");
+ if(Z){
+  if(mode==="phone"){if(Z.zoomPC==null)Z.zoomPC=Z.zoom||1.5;if(!Z.zoomPhoneSet){Z.zoom=1.1;Z.zoomPhoneSet=true}}
+  else if(Z.zoomPC!=null){Z.zoom=Z.zoomPC;Z.zoomPC=null;Z.zoomPhoneSet=false}
+ }
+ const b=document.getElementById("btnHud");
+ if(b){b.classList.toggle("sel",mode==="phone");b.textContent=mode==="phone"?"📱 HUD: TELÉFONO":"🖥 HUD: ORDENADOR"}
+ window.dispatchEvent(new Event("resize"));setTimeout(fitPhone,30);
+}
+G.toggleHud=function(){mode=mode==="phone"?"pc":"phone";try{localStorage.setItem("ashfal_hud",mode)}catch(e){}
+ apply();this.toast(mode==="phone"?"HUD de teléfono: pantalla adaptada al móvil.":"HUD de ordenador.")};
+window.addEventListener("resize",()=>setTimeout(fitPhone,0));
+window.addEventListener("orientationchange",()=>setTimeout(()=>{window.dispatchEvent(new Event("resize"))},250));
+setInterval(()=>{if(mode==="phone")fitPhone()},700);
+apply();
 })();
 
 </script>
