@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ASHFAL: El Legado del Yermo · Versión 79</title>
+<title>ASHFAL: El Legado del Yermo · Versión 84</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -339,6 +339,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;b
    <button id="btnHome" class="action hidden" onclick="Game.goHome()">🏠 Inicio</button>
    <button class="action" onclick="Game.toggleTheme()">◐ COLOR CRT</button>
    <button class="action" onclick="Game.toggleAudio()">♫ AUDIO</button>
+   <button class="action" id="btnTouch" onclick="Game.toggleTouch()">✋ TÁCTIL</button>
   </div>
  </div>
 </header>
@@ -4660,6 +4661,77 @@ G.craftView=function(){return _cv.apply(this,arguments)+this.repairSection()};
 })();
 </script>
 
+<script>
+/* ===== CONTROL TÁCTIL: joystick flotante + botón de acción ===== */
+(function(){
+const G=Game,Z=G.Zone;
+const css=`
+#tpad{position:fixed;left:0;bottom:0;width:58vw;height:62vh;z-index:14;touch-action:none;display:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#tpad.on{display:block}
+#tpad .hint{position:absolute;left:28px;bottom:34px;width:96px;height:96px;border:2px dashed rgba(220,205,150,.28);border-radius:50%;pointer-events:none;display:flex;align-items:center;justify-content:center;font-size:10px;letter-spacing:.12em;color:rgba(220,205,150,.4);text-align:center;transition:opacity .15s}
+#tpad.act .hint{opacity:0}
+#tpad .base{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:2px solid rgba(232,160,42,.55);background:radial-gradient(circle,rgba(232,160,42,.10),rgba(0,0,0,.35));display:none;pointer-events:none;box-shadow:0 0 18px rgba(0,0,0,.5)}
+#tpad .knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f3c46a,#b8731c);border:2px solid #3a2410;box-shadow:0 2px 8px rgba(0,0,0,.6)}
+#tbtn{position:fixed;right:16px;bottom:120px;width:68px;height:68px;border-radius:50%;z-index:60;display:none;align-items:center;justify-content:center;font:700 22px/1 var(--font-display,sans-serif);color:#1b1208;background:radial-gradient(circle at 35% 30%,#f3c46a,#b8731c);border:3px solid #3a2410;box-shadow:0 3px 10px rgba(0,0,0,.6);touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#tbtn.on{display:flex}#tbtn:active{transform:scale(.92)}
+#tback{position:fixed;right:96px;bottom:96px;width:58px;height:58px;border-radius:50%;z-index:60;display:none;align-items:center;justify-content:center;font:700 20px/1 var(--font-display,sans-serif);color:#1b1208;background:radial-gradient(circle at 35% 30%,#f3c46a,#b8731c);border:3px solid #3a2410;box-shadow:0 3px 10px rgba(0,0,0,.6);touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#tback.on{display:flex}#tback:active{transform:scale(.92)}
+#btnTouch.sel{outline:1px solid var(--crt);background:rgba(232,160,42,.18)}
+`;
+document.head.insertAdjacentHTML("beforeend",`<style>${css}</style>`);
+const pad=document.createElement("div");pad.id="tpad";
+pad.innerHTML='<div class="hint">MUEVE<br>AQUÍ</div><div class="base"><div class="knob"></div></div>';
+const btn=document.createElement("div");btn.id="tbtn";btn.textContent="E";btn.setAttribute("aria-label","Interactuar");
+const back=document.createElement("div");back.id="tback";back.textContent="B";back.setAttribute("aria-label","Atrás / cancelar");
+document.body.appendChild(pad);document.body.appendChild(btn);document.body.appendChild(back);
+const base=pad.querySelector(".base"),knob=pad.querySelector(".knob");
+let on=false,pid=null,cx=0,cy=0;const R=48;
+try{on=localStorage.getItem("ashfal_touch")==="1"}catch(e){}
+function setKeys(dx,dy){
+ const d=Math.hypot(dx,dy),k={w:false,a:false,s:false,d:false};
+ if(d>R*.28){const T=.38;const nx=dx/d,ny=dy/d;if(ny<-T)k.w=true;if(ny>T)k.s=true;if(nx<-T)k.a=true;if(nx>T)k.d=true}
+ Z.keys=Object.assign(Z.keys||{},k);
+}
+function release(){pid=null;base.style.display="none";pad.classList.remove("act");knob.style.transform="";Z.keys=Object.assign(Z.keys||{},{w:false,a:false,s:false,d:false})}
+pad.addEventListener("pointerdown",e=>{if(pid!==null)return;pid=e.pointerId;try{pad.setPointerCapture(pid)}catch(_){}
+ cx=e.clientX;cy=e.clientY;const r=pad.getBoundingClientRect();base.style.left=(cx-r.left)+"px";base.style.top=(cy-r.top)+"px";base.style.display="block";pad.classList.add("act");knob.style.transform="";e.preventDefault()});
+pad.addEventListener("pointermove",e=>{if(e.pointerId!==pid)return;let dx=e.clientX-cx,dy=e.clientY-cy;const d=Math.hypot(dx,dy);
+ if(d>R){ // el joystick sigue al dedo (dinámico)
+  const k=(d-R)/d;cx+=dx*k;cy+=dy*k;dx=e.clientX-cx;dy=e.clientY-cy;const r=pad.getBoundingClientRect();base.style.left=(cx-r.left)+"px";base.style.top=(cy-r.top)+"px"}
+ knob.style.transform=`translate(${dx}px,${dy}px)`;setKeys(dx,dy);e.preventDefault()});
+["pointerup","pointercancel","lostpointercapture"].forEach(t=>pad.addEventListener(t,e=>{if(e.pointerId===pid||t==="lostpointercapture")release()}));
+pad.addEventListener("contextmenu",e=>e.preventDefault());
+/* combate: tocar una parte del cuerpo la selecciona; E confirma el ataque; B cancela la selección */
+let selBtn=null,selCode=null;
+function clearSel(){if(selBtn)selBtn.style.outline="";selBtn=null;selCode=null}
+document.addEventListener("click",e=>{
+ if(!on||!G.state||!G.state.combat)return;
+ const b=e.target.closest&&e.target.closest(".pt-btn");if(!b)return;
+ const code=b.getAttribute("onclick");if(!code)return;
+ e.stopPropagation();e.preventDefault();
+ clearSel();selBtn=b;selCode=code;b.style.outline="2px solid #e8b04a";
+ G.toast("Parte elegida. Pulsa E para confirmar el ataque (B para cancelar).");
+},true);
+btn.addEventListener("pointerdown",e=>{e.preventDefault();
+ if(G.state&&G.state.combat){
+  if(selCode&&document.body.contains(selBtn)){const c=selCode;clearSel();try{(new Function(c))()}catch(err){}}
+  else{clearSel();G.toast("Toca primero una parte del cuerpo del enemigo y luego pulsa E.")}
+  return}
+ document.dispatchEvent(new KeyboardEvent("keydown",{key:"e",bubbles:true}))});
+back.addEventListener("pointerdown",e=>{e.preventDefault();if(G.state&&G.state.combat){if(selCode){clearSel();G.toast("Selección cancelada.")}return}document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))});
+function gv(){const g=document.getElementById("game");return on&&G.state&&g&&!g.classList.contains("hidden")}
+function base0(){return gv()&&!G.state.combat&&!document.querySelector("#modal:not(.hidden)")}
+function visible(){return base0()&&G.tab==="zona"}
+function backVis(){return !!gv()}
+function sync(){const v=!!visible();pad.classList.toggle("on",v);btn.classList.toggle("on",!!gv());back.classList.toggle("on",!!backVis());if(!v&&pid!==null)release();
+ const b=document.getElementById("btnTouch");if(b){b.classList.toggle("sel",on);b.textContent=on?"✋ TÁCTIL: SÍ":"✋ TÁCTIL"}}
+setInterval(sync,250);
+G.toggleTouch=function(){on=!on;try{localStorage.setItem("ashfal_touch",on?"1":"0")}catch(e){}
+ if(!on)release();sync();this.toast(on?"Control táctil activado: arrastra con el pulgar en la zona izquierda para moverte; botón E para interactuar.":"Control táctil desactivado.")};
+sync();
+})();
+
+</script>
 <script type="module">
   // Firebase (Analytics + Firestore) para ASHFAL
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
