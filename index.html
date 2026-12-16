@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ASHFAL: El Legado del Yermo · Versión 89</title>
+<title>ASHFAL: El Legado del Yermo · Versión 100</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -342,6 +342,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;b
    <button class="action" onclick="Game.toggleAudio()">♫ AUDIO</button>
    <button class="action" id="btnTouch" onclick="Game.toggleTouch()">✋ TÁCTIL</button>
    <button class="action" id="btnHud" onclick="Game.toggleHud()">🖥 HUD: ORDENADOR</button>
+   <button class="action" id="btnEco" onclick="Game.ecoView()">📊 ECONOMÍA</button>
   </div>
  </div>
 </header>
@@ -353,7 +354,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;b
    <div class="text-xs tracking-[.3em]" style="color:var(--crt)">AÑO 2161 · SUPERVIVENCIA POST-COLAPSO</div>
    <h1 class="font-display text-6xl md:text-8xl font-extrabold tracking-[.15em]" style="color:var(--crt)">ASHFAL</h1>
    <h2 class="font-display text-2xl md:text-4xl tracking-widest text-amber-400">EL LEGADO DEL YERMO</h2>
-   <p class="max-w-2xl mx-auto mt-3 text-sm text-slate-300">Cada semilla cambia el clima, los peligros, el control regional y los encuentros. Sobrevive y decide quién heredará el mundo.</p>
+   <p class="max-w-2xl mx-auto mt-3 text-sm text-slate-300">Cada semilla cambia el clima, los peligros, el control regional y los encuentros. Sobrevive y decide quién heredará el mundo..</p>
   </div>
   <div class="grid sm:grid-cols-2 gap-3 mt-6">
    <label class="text-xs">NOMBRE<input id="nameInput" maxlength="20" value="Kaelen" class="mt-1 p-2 w-full"></label>
@@ -485,12 +486,13 @@ const DB={
   ration:{name:"Ración de supervivencia",type:"consumable",heal:12,hunger:40,price:10,desc:"Alimento seco para el camino."},
   radx:{name:"Comprimidos anti-radiación",type:"consumable",radHeal:35,price:28,desc:"Reduce la radiación acumulada."},
   grenade:{name:"Granada de fragmentación",type:"grenade",damage:48,price:45,desc:"Explosión que ignora parte del blindaje."},
-  electronics:{name:"Circuitos electrónicos",type:"material",price:15,desc:"Microchips, cables y relés."},
-  chemicals:{name:"Químicos industriales",type:"material",price:12,desc:"Ácidos, solventes y reactivos."},
-  alloy:{name:"Aleación templada",type:"material",price:30,desc:"Acero de aviación y titanio ligero."},
-  scrap:{name:"Chatarra metálica",type:"material",price:5,desc:"Hierro, tuberías y tuercas oxidadas."},
-  water:{name:"Agua embotellada",type:"consumable",thirst:45,price:8,desc:"Agua limpia, un recurso vital."},
-  lantern:{name:"Linterna de campaña",type:"tool",price:45,desc:"Evita la penalización nocturna de puntería."}
+  electronics:{name:"Circuitos electrónicos",type:"material",price:20,desc:"Microchips, cables y relés."},
+  chemicals:{name:"Químicos industriales",type:"material",price:18,desc:"Ácidos, solventes y reactivos."},
+  alloy:{name:"Aleación templada",type:"material",price:45,desc:"Acero de aviación y titanio ligero."},
+  scrap:{name:"Chatarra metálica",type:"material",price:7,desc:"Hierro, tuberías y tuercas oxidadas."},
+  water:{name:"Agua embotellada",type:"consumable",thirst:45,price:10,desc:"Agua limpia, un recurso vital."},
+  lantern:{name:"Linterna de campaña",type:"tool",price:45,desc:"Evita la penalización nocturna de puntería."},
+  parts:{name:"Piezas mecánicas",type:"material",price:25,desc:"Engranajes, resortes y ejes de repuesto."}
  },
  companions:[
   ["kira",'Kira "Sombra"',"⌖","Francotiradora pragmática","Disparo de precisión",[18,28]],
@@ -574,11 +576,11 @@ const CRISES=[
  {id:"war",name:"Guerra abierta",text:"Dos facciones se disputan las rutas y los refugios."}
 ];
 const QUESTS=[
- ["La sed del Búnker 7","Recupera el chip de filtrado en Fort Aegis.","fort",200,400],
- ["Vapores y combustible","Derrota a Ferro y consigue combustible para los refugios.","refinery",280,650],
- ["La voz en la niebla","Silencia la transmisión de la Torre Faro.","lighthouse",400,900],
- ["La conspiración del átomo","Detén al Profeta de la Fisión en Helios.","helios",500,1100],
- ["El destino del Yermo","Entra al Nexo y decide el futuro de la civilización.","nexus",1000,2200]
+ ["La sed del Búnker 7","Recupera el chip de filtrado en Fort Aegis.","fort",150,400],
+ ["Vapores y combustible","Derrota a Ferro y consigue combustible para los refugios.","refinery",210,650],
+ ["La voz en la niebla","Silencia la transmisión de la Torre Faro.","lighthouse",300,900],
+ ["La conspiración del átomo","Detén al Profeta de la Fisión en Helios.","helios",375,1100],
+ ["El destino del Yermo","Entra al Nexo y decide el futuro de la civilización.","nexus",750,2200]
 ];
 
 const Game={
@@ -650,7 +652,7 @@ const Game={
   w.visited||=["bunker"];w.factions||={};w.events||=[];w.regions||={};w.choices||=[];w.bosses||=[];w.totalHours??=0;w.quests||=QUESTS.map((q,i)=>({id:"mq"+i,title:q[0],desc:q[1],loc:q[2],scrap:q[3],xp:q[4],active:i===0,done:false}));s.party||={active:[],recruited:{}};return s;
  },
  continueGame(){try{const raw=localStorage.getItem("ceniza_autosave");if(!raw)throw Error();this.state=this.validate(JSON.parse(raw));this.logLines=[];this.enter();this.toast("Partida cargada.")}catch{this.toast("No hay una partida automática válida.")}},
- enter(){document.getElementById("title").classList.add("hidden");document.getElementById("game").classList.remove("hidden");this.render()},
+ enter(){document.getElementById("title").classList.add("hidden");document.getElementById("game").classList.remove("hidden");this.render();if(!this.state.combat){const n=()=>this.state.world.quests.filter(q=>q.done).length,a=n();this.progressBossQuest();if(n()>a){this.render();this.autosave()}}},
  save(){if(!this.state||this.state.dead)return;try{localStorage.setItem("ceniza_autosave",JSON.stringify(this.state));this.toast("Partida guardada.")}catch{this.toast("No se pudo guardar.")}},
  autosave(){try{if(this.state&&!this.state.dead)localStorage.setItem("ceniza_autosave",JSON.stringify(this.state))}catch{}},
  updateHeader(){if(!this.state)return;const p=this.state.player,w=this.state.world;document.getElementById("hLoc").textContent=this.loc().name;document.getElementById("hDay").textContent=`DÍA ${w.day}`;document.getElementById("hClock").textContent=`${String(w.hour).padStart(2,"0")}:00`;document.getElementById("hScrap").textContent=p.scrap;document.getElementById("hRad").textContent=`${p.rad}/100`;document.getElementById("hHp").textContent=`${Math.ceil(p.hp)}/${p.maxHp}`},
@@ -708,7 +710,7 @@ const Game={
   const p=this.state.player,c=this.state.combat;if(!c)return;if(c.skillCd>0)return this.toast(`Habilidad en enfriamiento: ${c.skillCd} turnos.`);if(p.ap<3)return this.toast("Necesitas 3 AP.");p.ap-=3;c.skillCd=4;
   const e=c.enemies[c.target]||c.enemies[0],key=p.classKey;
   if(key==="medic"||key==="survivor"||key==="shaman"){const h=key==="medic"?55:key==="shaman"?Math.round(p.maxHp*.2):Math.round(p.maxHp*.3);p.hp=Math.min(p.maxHp,p.hp+h);if(key==="survivor")p.statuses=[];if(key==="shaman")p.rad=Math.max(0,p.rad-25);c.log.push(`${DB.classes[key].skill}: +${h} HP.`);this.effect("heal")}
-  else{let d=24+p.stats.PER*3+p.stats.FUE*1.5;if(key==="engineer"){d+=20;if(e.robot){e.stunned=true;c.log.push("El EMP aturde al robot.")}}if(key==="mercenary")d+=15;if(key==="explorer")d+=18;if(key==="mutant")d+=20;if(key==="synthetic"&&e.robot){d+=25;e.stunned=true}if(key==="sniper")d+=28;if(key==="hunter")d+=20;if(key==="demolisher")d+=24;if(key==="gladiator")d+=22;if(key==="hacker"){d+=8;e.stunned=true;c.log.push("La interferencia aturde al objetivo.")}if(p.traits.includes("lone"))d=Math.round(d*1.2);d=Math.max(1,Math.round(d-e.armor*.6));e.hp=Math.max(0,e.hp-d);c.log.push(`${DB.classes[key].skill}: ${d} daño a ${e.name}.`);this.effect("hit")}
+  else{let d=24+p.stats.PER*3+p.stats.FUE*1.5;if(key==="engineer"){d+=20;if(e.robot){e.stunned=true;c.log.push("El EMP aturde al robot.")}}if(key==="mercenary")d+=15;if(key==="explorer")d+=18;if(key==="mutant")d+=20;if(key==="synthetic"&&e.robot){d+=25;e.stunned=true}if(key==="sniper")d+=28;if(key==="hunter")d+=20;if(key==="demolisher")d+=24;if(key==="gladiator")d+=22;if(key==="hacker"){d+=8;e.stunned=true;c.log.push("La interferencia aturde al objetivo.")}if(p.traits.includes("lone"))d=Math.round(d*1.2);d=Math.max(1,Math.round(d-e.armor*.6));if(this.levHit)d=this.levHit(c,e,d);e.hp=Math.max(0,e.hp-d);c.log.push(`${DB.classes[key].skill}: ${d} daño a ${e.name}.`);this.effect("hit")}
   this.afterAction();
  },
  combatItem(){const p=this.state.player,c=this.state.combat;if(!c)return;if(p.ap<2)return this.toast("Necesitas 2 AP.");const id=p.inv.medkit?"medkit":p.inv.ration?"ration":null;if(!id)return this.toast("No tienes medicinas.");p.ap-=2;p.inv[id]--;if(id==="medkit")p.injuries={legs:0,arms:0};let h=DB.items[id].heal;if(p.traits.includes("addict")){h*=2;p.drugLast=this.state.world.totalHours;p.usedStimulants=true;p.withdrawal=false;p.maxAp=p.baseMaxAp;p.ap=Math.min(p.maxAp,p.ap+2)}h=Math.round(h*(1+(p.talents.medic||0)*.15)*(this.hasMut("leadLiver")?.8:1));p.hp=Math.min(p.maxHp,p.hp+h);c.log.push(`Usas ${DB.items[id].name}: +${h} HP.`);this.effect("heal");this.afterAction()},
@@ -716,7 +718,7 @@ const Game={
  afterAction(){const c=this.state.combat;if(!c)return;if(c.enemies.every(e=>e.hp<=0))return this.victory();if(this.state.player.ap<=0)return this.endTurn();this.render()},
  endTurn(){
   const c=this.state.combat,p=this.state.player;if(!c)return;
-  for(const id of this.state.party.active){const comp=DB.companions.find(x=>x.id===id),e=c.enemies.find(x=>x.hp>0);if(!comp||!e)continue;const d=between(comp.atk[0],comp.atk[1]);e.hp=Math.max(0,e.hp-d);c.log.push(`${comp.name} causa ${d} daño a ${e.name}.`);if(id==="chispa")p.hp=Math.min(p.maxHp,p.hp+12);if(id==="morales")p.hp=Math.min(p.maxHp,p.hp+15);if(id==="kael")c.guard=true;if(id==="silas"&&e.robot)e.stunned=true;if(id==="tara"&&Math.random()<.4)(e.statuses||=[]).push("veneno")}
+  for(const id of this.state.party.active){const comp=DB.companions.find(x=>x.id===id),e=c.enemies.find(x=>x.hp>0);if(!comp||!e)continue;let d=between(comp.atk[0],comp.atk[1]);if(this.levHit)d=this.levHit(c,e,d);e.hp=Math.max(0,e.hp-d);c.log.push(`${comp.name} causa ${d} daño a ${e.name}.`);if(id==="chispa")p.hp=Math.min(p.maxHp,p.hp+12);if(id==="morales")p.hp=Math.min(p.maxHp,p.hp+15);if(id==="kael")c.guard=true;if(id==="silas"&&e.robot)e.stunned=true;if(id==="tara"&&Math.random()<.4)(e.statuses||=[]).push("veneno")}
   if(c.enemies.every(e=>e.hp<=0))return this.victory();c.log.push("— Turno enemigo —");
   for(const e of c.enemies.filter(x=>x.hp>0).flatMap(x=>x.boss&&!x.stunned?(x.phase?[x,x,x]:[x,x]):[x])){if(e.phantom){c.log.push(`${e.name} no estaba ahí... pero tu mente lo creyó.`);p.sanity=Math.max(0,p.sanity-2);continue}if(e.stunned){e.stunned=false;c.log.push(`${e.name} pierde su acción por aturdimiento.`);continue}if(Math.random()*100<(c.dodge?55:p.stats.AGI*2.5)*(p.injuries.legs?.5:1)){c.log.push(`Esquivas el ataque de ${e.name}.`);continue}let d=between(e.damage[0],e.damage[1]);if(c.guard){d=Math.ceil(d*.5);c.guard=false}d=Math.max(1,d-this.armorDef()-(p.talents.hardy||0)*2);p.hp=Math.max(0,p.hp-d);p.armorDurability=Math.max(0,p.armorDurability-3);c.log.push(`${e.name} te inflige ${d} daño.`);this.wound(d,c);if(e.status&&Math.random()<.25){p.statuses.push(e.status);c.log.push(`Estado alterado: ${e.status}.`)}if(e.boss&&Math.random()<.2)p.rad=Math.min(100,p.rad+5);if(p.hp<=0)return this.death()}
   c.dodge=false;if(c.skillCd>0)c.skillCd--;p.ap=Math.max(2,p.maxAp-(p.injuries.legs?1:0));this.advance(1);c.round++;this.render();
@@ -726,7 +728,7 @@ const Game={
   const p=this.state.player,l=this.loc();let enemies=[];const boss=bossId&&DB.bosses.find(x=>x.id===bossId);
   if(boss)enemies=[{...boss,hp:boss.hp,maxHp:boss.hp,boss:true,phase:0,stunned:false,weak:"energía"}];
   else{const rr=Math.random(),count=rr<.12?3:rr<.45?2:1,scale=1+Math.max(0,p.level-l.level)*.08;for(let i=0;i<count;i++){const t=DB.enemies.find(x=>l.enemies.includes(x.id))||DB.enemies[0],e={...t,hp:Math.round(t.hp*scale),maxHp:Math.round(t.hp*scale),boss:false,stunned:false};if(this.isNight()){e.hp=Math.round(e.hp*1.2);e.maxHp=e.hp;e.damage=e.damage.map(x=>Math.ceil(x*1.15))}enemies.push(e)}}
-  this.state.combat={enemies,target:0,round:1,guard:false,dodge:false,log:[`¡Combate! ${enemies.map(e=>e.name).join(", ")} te cortan el paso.`]};this.render();
+  this.state.combat={enemies,target:0,round:1,guard:false,dodge:false,log:[`¡Combate! ${enemies.map(e=>e.name).join(", ")} te corta${enemies.length>1?"n":""} el paso.`]};this.render();
  },
  bossAt(id){return DB.bosses.find(b=>b.loc===id&&!this.state.world.bosses.includes(b.id))},
  startBoss(){const b=this.bossAt(this.loc().id);if(b)this.beginCombat(b.id)},
@@ -736,7 +738,7 @@ const Game={
   c.enemies.forEach(e=>{let ex=e.xp||60;if(p.traits.includes("lone"))ex=Math.round(ex*1.2);xp+=ex;scrap+=Math.round((e.scrap?between(e.scrap[0],e.scrap[1]):40)*(p.difficulty!=="normal"?1.5:1)*.35);if(e.boss){this.state.world.bosses.push(e.id);p.inv[e.loot]=(p.inv[e.loot]||0)+1;this.toast(`Botín: ${DB.items[e.loot]?.name||e.loot}`);this.unlockSecrets()}});
   p.xp+=xp;p.scrap+=scrap;if(p.traits.includes("scrapblood"))p.inv.scrap=(p.inv.scrap||0)+2;this.state.combat=null;this.log(`★ Victoria · +${xp} XP · +${scrap} chatarra.`);this.progressBossQuest();this.checkLevel();this.checkAchievements();this.render();this.autosave();
  },
- progressBossQuest(){const w=this.state.world,q=w.quests.find(x=>x.active&&!x.done&&x.loc===w.loc);if(!q)return;q.done=true;q.active=false;this.state.player.scrap+=q.scrap;this.state.player.xp+=q.xp;this.log(`MISIÓN COMPLETADA: ${q.title} · +${q.scrap} chatarra.`);const i=w.quests.indexOf(q);if(w.quests[i+1])w.quests[i+1].active=true;this.checkLevel();if(q.id==="mq4")this.showEnding()},
+ progressBossQuest(){const w=this.state.world;let fin=false;for(;;){const q=w.quests.find(x=>x.active&&!x.done);if(!q)break;const boss=DB.bosses.find(x=>x.loc===q.loc);if(!boss||!w.bosses.includes(boss.id))break;q.done=true;q.active=false;this.state.player.scrap+=q.scrap;this.state.player.xp+=q.xp;this.log(`MISIÓN COMPLETADA: ${q.title} · +${q.scrap} chatarra.`);const n=w.quests[w.quests.indexOf(q)+1];if(n&&!n.done)n.active=true;if(q.id==="mq4")fin=true}this.checkLevel();if(fin)this.showEnding()},
  checkLevel(){const p=this.state.player;while(p.xp>=p.nextXp){p.xp-=p.nextXp;p.level++;p.nextXp=Math.round(p.nextXp*1.35);p.points+=2;p.talent++;p.maxHp+=8;p.hp=p.maxHp;if(p.level%4===0){p.maxAp++;p.baseMaxAp++}this.toast(`¡Nivel ${p.level}! +2 atributos y +1 talento.`)}},
  death(){
   const s=this.state,p=s.player,w=s.world,f=Object.entries(w.factions).sort((a,b)=>b[1]-a[1])[0];
@@ -825,8 +827,8 @@ const Game={
   if(!l.safe&&this.merchantSpec()&&Math.random()<.22){this.merchantEvent();return}
   const open=(reg.openUntil||0)>=w.day,mul=(quiet?.7:1)*(open?1.5:1),r=Math.random();
   if(r<.40){
-   let n=12+Math.floor(Math.random()*20)+p.stats.SUE*2;
-   if(p.traits.includes("scrapblood"))n*=2;
+   let n=8+Math.floor(Math.random()*12)+p.stats.SUE*2;
+   if(p.traits.includes("scrapblood"))n=Math.round(n*1.5);
    n=Math.round(n*(1+(p.talents.scavenger||0)*.15)*mul);
    p.scrap+=Math.round(n*.3);this.log(`⌕ Recuperas ${Math.round(n*.3)} chatarra.${open?" (zona de saqueo abierta)":""}${quiet?" (saqueo sigiloso)":""}`);
   }else if(r<.72){
@@ -1287,7 +1289,7 @@ Game.patrolCombat=function(){
 /* vistas */
 Game.craftView=function(){
  const p=this.state.player,w=this.state.world,bench=w.loc==="bunker";
- const recipes=[["Botiquín","medkit",{chemicals:2,scrap:1}],["Granada","grenade",{chemicals:2,scrap:4}],["Rifle artesanal","rifle",{electronics:3,alloy:4,scrap:6}],["Traje NBQ","hazmat",{chemicals:4,alloy:3,scrap:5}],["Anti-radiación","radx",{chemicals:3,electronics:1}],["Cañón de chatarra (arma improvisada)","scrapgun",{scrap:8,parts:4,electronics:1},true],["Traje antirradiación remendado","leadsuit",{parts:5,alloy:2,chemicals:2,scrap:6},true]];
+ const recipes=[["Botiquín","medkit",{chemicals:3,scrap:2}],["Granada","grenade",{chemicals:4,scrap:6}],["Rifle artesanal","rifle",{electronics:5,alloy:6,scrap:10}],["Traje NBQ","hazmat",{chemicals:6,alloy:5,scrap:8}],["Anti-radiación","radx",{chemicals:5,electronics:2}],["Cañón de chatarra (arma improvisada)","scrapgun",{scrap:12,parts:6,electronics:2},true],["Traje antirradiación remendado","leadsuit",{parts:8,alloy:4,chemicals:4,scrap:10},true]];
  return `<div class="grid lg:grid-cols-2 gap-3"><section class="panel p-4"><h2 class="font-display text-2xl">TALLER</h2><p class="text-[10px] text-slate-400">Consume los materiales de tu mochila. Las recetas con ⚙ requieren el banco de trabajo del asentamiento.</p>${recipes.map(([n,id,req,needBench])=>`<div class="flex flex-wrap justify-between items-center gap-2 border-b border-emerald-950 py-2"><div><b class="text-xs">${n}${needBench?" ⚙":""}</b><div class="text-[9px] text-slate-400">${Object.entries(req).map(([k,v])=>`${DB.items[k].name} ${p.inv[k]||0}/${v}`).join(" · ")}</div></div><button class="action" ${needBench&&!bench?"disabled":""} onclick='Game.craft("${id}",${JSON.stringify(req)})'>Fabricar</button></div>`).join("")}</section><section class="panel p-4"><h3 class="font-display text-xl text-amber-300">RECURSOS</h3>${["scrap","electronics","chemicals","alloy","parts"].map(k=>`<div class="text-xs border-b border-emerald-950 py-2">${DB.items[k].name}: <b>${p.inv[k]||0}</b></div>`).join("")}</section></div>`;
 };
 Game.hallExtra=function(){
@@ -1359,7 +1361,7 @@ Game.factionAction=function(id,action){const w=this.state.world,p=this.state.pla
 // Oculta el acceso a comercio en zonas sin puesto; la pestaña de facciones sigue disponible.
 const c12Explore=Game.exploreView;Game.exploreView=function(){let html=c12Explore.call(this);if(!this.merchantAt())html=html.replace(/<button class="action gold" onclick="Game\.setTab\('factions'\)">Comercio<\/button>/g,'<button class="action" onclick="Game.setTab(\'factions\')">Facciones</button>');else html=html.replace('>Comercio</button>','>Comercio local</button>');return html};
 // Vender menos para que la chatarra no se convierta en una fuente ilimitada de dinero.
-Game.sellValueFactor=.65;
+Game.sellValueFactor=.50;
 
 /* ===== ASHFAL V31→V32 · parte A: combate táctico ===== */
 (function(){
@@ -1516,7 +1518,7 @@ G.beginCombat=function(bossId=null){
   const w=this.state.world,ctl=w.regions[l.id]?.controller,rep=w.factions[ctl]||0;
   if(rep<=-15&&!l.safe){const fn=DB.factions.find(f=>f.id===ctl)?.name;c.enemies.forEach(e=>{e.name+=` (patrulla ${fn?.split(" ")[0]||""})`;e.hp=e.maxHp=Math.round(e.maxHp*1.12)})}
   if(old.some(e=>e.stunned))c.enemies.forEach(e=>e.stunned=true);
-  c.log=[`¡Combate! ${c.enemies.map(e=>e.name).join(", ")} te cortan el paso.`];
+  c.log=[`¡Combate! ${c.enemies.map(e=>e.name).join(", ")} te corta${c.enemies.length>1?"n":""} el paso.`];
  }
  c.called=0;c.bleed=0;c.supp=false;c.defStreak=0;c.rallyOn=false;
  if(!bossId)this.encounterMods(c);
@@ -1555,7 +1557,7 @@ G.combatItem=function(){const c=this.state.combat,p=this.state.player,before=p.i
 /* --- turno enemigo con intenciones --- */
 G.endTurn=function(){
  const c=this.state.combat,p=this.state.player;if(!c)return;
- for(const id of this.state.party.active){const comp=DB.companions.find(x=>x.id===id),e=c.enemies.find(x=>x.hp>0);if(!comp||!e)continue;const d=between(comp.atk[0],comp.atk[1]);e.hp=Math.max(0,e.hp-d);c.log.push(`${comp.name} causa ${d} daño a ${e.name}.`);if(id==="chispa")p.hp=Math.min(p.maxHp,p.hp+12);if(id==="morales")p.hp=Math.min(p.maxHp,p.hp+15);if(id==="kael")c.guard=true;if(id==="silas"&&e.robot)e.stunned=true;if(id==="tara"&&Math.random()<.4)(e.statuses||=[]).push("veneno")}
+ for(const id of this.state.party.active){const comp=DB.companions.find(x=>x.id===id),e=c.enemies.find(x=>x.hp>0);if(!comp||!e)continue;let d=between(comp.atk[0],comp.atk[1]);if(this.levHit)d=this.levHit(c,e,d);e.hp=Math.max(0,e.hp-d);c.log.push(`${comp.name} causa ${d} daño a ${e.name}.`);if(id==="chispa")p.hp=Math.min(p.maxHp,p.hp+12);if(id==="morales")p.hp=Math.min(p.maxHp,p.hp+15);if(id==="kael")c.guard=true;if(id==="silas"&&e.robot)e.stunned=true;if(id==="tara"&&Math.random()<.4)(e.statuses||=[]).push("veneno")}
  this.resolveDeaths(c);if(p.hp<=0)return this.death();
  if(c.enemies.every(e=>e.hp<=0))return this.victory();
  c.log.push("— Turno enemigo —");
@@ -1726,6 +1728,27 @@ function mkDay(){
  }
 }
 
+/* ---------- prosperidad diaria ---------- */
+G.prosperityDay=function(){
+ const w=this.W();w.mem.prosperity||={};
+ for(const id of Object.keys(w.regions||{})){
+  if(DB.locations.find(l=>l.id===id)?.safe)continue;
+  let p=w.mem.prosperity[id]!=null?w.mem.prosperity[id]:50;
+  const st=this.rgGet(id);
+  let change=0;
+  if(st){
+   if(st.k==="escasez")change-=3;
+   else if(st.k==="epidemia")change-=4;
+   else if(st.k==="asedio")change-=5;
+   else if(st.k==="ruta")change-=2;
+   else if(st.k==="auge")change+=4;
+  }
+  change+=Math.floor(Math.random()*5)-2;
+  p=Math.max(0,Math.min(100,p+change));
+  w.mem.prosperity[id]=p;
+ }
+};
+
 /* ---------- FACCIONES ---------- */
 const RIVAL=G.RIVAL={vanguard:["ash"],ash:["vanguard","exiles"],syndicate:["scrappers"],scrappers:["syndicate"],exiles:["ash"]};
 const FX={
@@ -1788,8 +1811,8 @@ G.takeContract=function(fid){
  const rivals=this.rivalsOf(fid),rivReg=all.filter(l=>rivals.includes(w.regions[l.id]?.controller)&&l.level<=p.level+5);
  if(type==="sabotage"&&!rivReg.length)type="hunt";
  const c={id:Date.now()+Math.floor(Math.random()*999),f:fid,type,progress:0,state:"active",due:w.day+7,
-  scrap:Math.round(40+p.level*14*(1+Math.max(0,rep)/150)),xp:40+p.level*15,rep:8};
- if(type==="deliver"){c.item=rand(DEL[fid]);c.n=c.item==="scrap"?12:c.item==="alloy"||c.item==="grenade"?2:c.item==="water"?4:3;c.scrap+=c.n*Math.round(DB.items[c.item].price*.5);c.desc=`Entrega ${c.n}× ${DB.items[c.item].name}.`}
+  scrap:Math.round(30+p.level*10*(1+Math.max(0,rep)/150)),xp:30+p.level*10,rep:8};
+ if(type==="deliver"){c.item=rand(DEL[fid]);c.n=c.item==="scrap"?12:c.item==="alloy"||c.item==="grenade"?2:c.item==="water"?4:3;c.scrap+=c.n*Math.round(DB.items[c.item].price*.5);c.loc=w.loc;c.desc=`Entrega ${c.n}× ${DB.items[c.item].name} en ${LN(w.loc)}.`}
  else if(type==="hunt"){const l=rand(hostile.length?hostile:all);c.loc=l.id;c.n=between(2,3);c.desc=`Gana ${c.n} combates en ${l.name}.`;c.rep=9}
  else if(type==="recon"){const l=rand(all.filter(x=>x.id!==w.loc&&x.level<=p.level+5)||all);c.loc=l.id;c.n=1;c.desc=`Llega a ${l.name} y regresa con vida.`;c.rep=7;c.scrap=Math.round(c.scrap*.85)}
  else{const l=rand(rivReg);c.loc=l.id;c.n=2;c.desc=`Sabotea a ${DB.factions.find(x=>x.id===w.regions[l.id].controller).name} en ${l.name}: gana 2 combates allí. La región pasará a manos de ${fac.name}.`;c.rep=13;c.scrap=Math.round(c.scrap*1.3)}
@@ -1798,6 +1821,7 @@ G.contractDone=function(c){
  const w=this.W(),p=this.state.player,fac=DB.factions.find(f=>f.id===c.f),b=this.repSnap();
  G.afterContract(c);c.state="done";p.scrap+=c.scrap;p.xp+=c.xp;w.factions[c.f]=Math.min(100,(w.factions[c.f]||0)+this.contractRep(c));
  if(c.type==="sabotage"){const r=w.regions[c.loc],old=r.controller;this.dipShift(c.f,old,-1);r.controller=c.f;r.openUntil=w.day+3;w.factions[old]=(w.factions[old]||0)-8;this.pushNews(`${fac.name} toma ${DB.locations.find(x=>x.id===c.loc).name} tras tu sabotaje.`)}
+ if(c.loc&&w.regions[c.loc]){const oldp=w.mem.prosperity[c.loc]!=null?w.mem.prosperity[c.loc]:50;const gain=c.type==="deliver"?8:c.type==="sabotage"?5:3;w.mem.prosperity[c.loc]=clamp(oldp+gain,0,100);this.pushNews(`${fac.name} mejora la prosperidad de ${LN(c.loc)}: +${gain}%`)}
  this.repReconcile(b);this.log(`CONTRATO CUMPLIDO · ${fac.name}: +${c.scrap} chatarra, +${c.xp} XP, +${c.repGot} rep.`);w.choices.push(`Cumpliste un contrato de ${fac.name}.`);this.checkLevel();this.updateHeader()};
 G.deliverContract=function(id){const w=this.W(),p=this.state.player,c=w.contracts.find(x=>x.id===id);if(!c||c.type!=="deliver"||c.state!=="active")return;
  if((p.inv[c.item]||0)<c.n)return this.toast("No tienes suficiente.");p.inv[c.item]-=c.n;c.progress=c.n;this.contractDone(c);this.render();this.autosave()};
@@ -1830,7 +1854,17 @@ function facDay(){
   if((f[top.id]||0)>=25){const cand=DB.locations.filter(l=>!l.safe&&w.regions[l.id]&&w.regions[l.id].controller!==top.id&&!G.regBusy(l.id));const l=rand(cand);if(l){const old=w.regions[l.id].controller;w.regions[l.id].controller=top.id;w.regions[l.id].openUntil=w.day+2;this.pushNews(`Con tu apoyo, ${top.name} gana terreno: toma ${l.name} de ${fn(old)}.`)}}}
 }
 const _dt=G.dayTick;
-G.dayTick=function(){_dt.call(this);this.W();mkDay.call(this);facDay.call(this);this.worldDay();this.dipDay();this.survDay()};
+G.dayTick=function(){_dt.call(this);this.W();mkDay.call(this);facDay.call(this);this.worldDay();this.dipDay();this.survDay();this.ecoUpkeep()};
+/* coste diario de supervivencia: el equipo se desgasta y hay que comer/beber */
+G.ecoUpkeep=function(){
+  const w=this.W(),p=this.state.player;
+  const cost=Math.max(2,Math.floor(w.day/4));
+  let paid=0;
+  // mantenimiento de armadura y arma: cada día gasta un poco de scrap o pierde integridad
+  if(p.scrap>=cost){p.scrap-=cost;paid=cost}
+  else{const lose=Math.min(cost-p.scrap,5);paid=p.scrap;p.scrap=0;p.armorDurability=Math.max(0,p.armorDurability-lose)}
+  if(paid>0&&w.day%7===0)this.toast(`Mantenimiento del día ${w.day}: −${paid}⚙ (equipo y suministros)`);
+};
 
 /* ---------- Vista de facciones + comercio ---------- */
 const ICO={recon:"🧭",hunt:"⚔",deliver:"📦",sabotage:"💣"};
@@ -2114,8 +2148,8 @@ G.explore=function(quiet){
  if(Math.random()<.13&&HAZ[l.id]){HAZ[l.id].call(this,p,w);if(p.hp<=0)return this.death();this.checkAchievements();this.render();this.autosave();return}
  const open=(reg.openUntil||0)>=w.day,fb=(w.factions.scrappers||0)>=15?1.15:1,mul=(quiet?.7:1)*(open?1.5:1)*(SCRAP[l.id]||1)*fb*this.regLoot(l.id)*(this.stormOn()?.85:1),r=Math.random();
  if(r<.40){
-  let n=12+Math.floor(Math.random()*20)+p.stats.SUE*2;
-  if(p.traits.includes("scrapblood"))n*=2;
+  let n=8+Math.floor(Math.random()*12)+p.stats.SUE*2;
+  if(p.traits.includes("scrapblood"))n=Math.round(n*1.6);
   n=Math.round(n*(1+(p.talents.scavenger||0)*.15)*mul);
   p.scrap+=Math.round(n*.3);this.log(`⌕ Recuperas ${Math.round(n*.3)} chatarra.${open?" (zona de saqueo abierta)":""}${quiet?" (saqueo sigiloso)":""}`);
  }else if(r<.72){
@@ -2156,8 +2190,11 @@ const BASIC=["ration","water","medkit","radx"],ARMS=["pistol","machete","shotgun
 G.wInit32=function(w){
  w.ver=32;if(G.dipInit)G.dipInit(w);w.rg||={};w.sched||=[];w.chron||=[];w.cases||=[];w.mem||={};w.fs||={};
  DB.factions.forEach(f=>{if(w.fs[f.id]==null)w.fs[f.id]=50});
+ w.mem.prosperity||={};
+ DB.locations.forEach(l=>{if(!l.safe&&w.mem.prosperity[l.id]==null)w.mem.prosperity[l.id]=50});
  const ra=w.mem.radAdj||{};DB.locations.forEach(l=>{if(l.rad0==null)l.rad0=l.rad;l.rad=Math.max(0,l.rad0+(ra[l.id]||0))});
 };
+G.regProsperity=function(id){const w=this.W();return w.mem.prosperity&&w.mem.prosperity[id]!=null?w.mem.prosperity[id]:50};
 G.rgGet=function(id){const w=this.W(),r=w.rg[id];return r&&r.until>=w.day?r:null};
 G.regBusy=function(id){const w=this.W();return !!(this.rgGet(id)||w.regions[id]?.occ)};
 G.chron=function(t,major){const w=this.W();w.chron.unshift({d:w.day,t});w.chron=w.chron.slice(0,40);this.pushNews(t);if(major)this.addJournal(t)};
@@ -2247,6 +2284,10 @@ G.regMul=function(pl,id,side){
   if(st.k==="epidemia"&&(id==="medkit"||id==="radx"))m=1.4;
   if(st.k==="ruta"&&DB.items[id]?.type==="material")m=1.2;
  }
+ // prosperidad: baja = precios más altos al comprar, menos dinero al vender
+ const p=this.regProsperity(pl);
+ if(side==="buy")m*=1+(50-p)/200;
+ else m*=1+(50-p)/300;
  return m;
 };
 G.regNoRestock=function(pl){const s=this.rgGet(pl);return !!s&&["ruta","asedio","escasez"].includes(s.k)};
@@ -2495,7 +2536,8 @@ G.mapView=function(){
  const live=Object.entries(w.rg).filter(([,s])=>s.until>=w.day).map(([id,s])=>{const K=KIND[s.k];return `<p class="text-[10px] my-1"><b class="text-amber-300">${K.ic} ${K.n}</b> · ${esc(LN(id))} · ${Math.max(0,s.until-w.day)} d.${s.att?` · atacante: ${esc(FN(s.att))}`:""}</p>`}).join("")||`<p class="text-[10px] text-slate-500">Sin situaciones activas.</p>`;
  const occ=Object.entries(w.regions).filter(([,r])=>r.occ).map(([id,r])=>`<p class="text-[10px] my-1">⚑ ${esc(LN(id))}: ocupada por ${esc(FN(r.controller))} (antes ${esc(FN(r.occ.orig))}) · ${Math.max(0,r.occ.until-w.day)} d.</p>`).join("");
  const fs=DB.factions.map(f=>`${f.icon||""} ${esc(f.name.split(" ")[0])} ${Math.round(w.fs[f.id])}`).join(" · ");
- const panel=`<section class="panel p-3 mt-3"><h3 class="font-display text-lg text-amber-300">SITUACIÓN DEL YERMO</h3>${live}${occ}<p class="text-[10px] text-slate-400 mt-2">Fuerza militar de las facciones: ${fs}</p><h4 class="font-display text-base text-amber-300 mt-3">CRÓNICA</h4>${w.chron.slice(0,5).map(x=>`<p class="text-[10px] text-slate-300 border-l border-emerald-900 pl-2 my-1">Día ${x.d}: ${esc(x.t)}</p>`).join("")||'<p class="text-[10px] text-slate-500">Sin novedades.</p>'}</section>`;
+ const pros=DB.locations.filter(l=>!l.safe).map(l=>{const p=this.regProsperity(l.id);return `${esc(LN(l.id))}: ${p}%`}).join(" · ");
+ const panel=`<section class="panel p-3 mt-3"><h3 class="font-display text-lg text-amber-300">SITUACIÓN DEL YERMO</h3>${live}${occ}<p class="text-[10px] text-slate-400 mt-2">Fuerza militar de las facciones: ${fs}</p><p class="text-[10px] text-slate-400 mt-2">Prosperidad regional: ${pros}</p><h4 class="font-display text-base text-amber-300 mt-3">CRÓNICA</h4>${w.chron.slice(0,5).map(x=>`<p class="text-[10px] text-slate-300 border-l border-emerald-900 pl-2 my-1">Día ${x.d}: ${esc(x.t)}</p>`).join("")||'<p class="text-[10px] text-slate-500">Sin novedades.</p>'}</section>`;
  const i=h.lastIndexOf("</div>");return i>0?h.slice(0,i)+panel+h.slice(i):h+panel;
 };
 /* explorar: aviso de situación regional y casos presentes */
@@ -4042,6 +4084,7 @@ const TPL={
  beast:[["head","Cabeza",.22,-20,1.6,1,"stun"],["torso","Cuerpo",.50,8,1,1,""],["legF","Patas delanteras",.18,-10,.75,0,"dmg"],["legB","Patas traseras",.18,-10,.75,0,"spd"]],
  insect:[["head","Cabeza",.22,-18,1.6,1,"stun"],["torso","Tórax",.48,8,1,1,""],["claw","Pinzas",.20,-12,.75,0,"dmg"],["legB","Patas",.20,-8,.75,0,"spd"]],
  robot:[["head","Sensor",.20,-20,1.4,0,"blind"],["torso","Núcleo",.55,4,1,1,""],["armL","Armas",.22,-10,.75,0,"dmg"],["legB","Orugas",.22,-6,.75,0,"spd"]],
+ nexus:[["head","Ojo",.20,-20,1.4,0,"blind"],["torso","Cerebro",.55,4,1,1,""],["armL","Tentáculos",.22,-10,.75,0,"dmg"],["legB","Anillo",.22,-6,.75,0,"spd"]],
  drone:[["head","Sensor",.18,-22,1.4,0,"blind"],["torso","Núcleo",.50,6,1,1,""],["legB","Rotores",.24,-12,.75,0,"spd"],["armL","Cañón",.20,-14,.75,0,"dmg"]]
 };
 const KIND={e1:"beast",e2:"beast",e3:"human",e4:"human",e5:"human",e6:"robot",e7:"human",e8:"insect",e9:"insect",e10:"human",e11:"robot",e12:"drone",e13:"robot",e14:"human",e15:"human",e16:"beast",e17:"beast",e18:"human",e19:"drone",e20:"robot",e21:"human",e22:"beast",e23:"human",e24:"human",e25:"human",e26:"human",e27:"human",e28:"insect",e29:"human",e30:"insect",e31:"beast",e32:"drone",e33:"human",e34:"robot",e35:"human"};
@@ -4090,10 +4133,11 @@ function brokenCount(b,ids){return ids.filter(k=>b[k]&&b[k].hp<=0).length}
 function parts(e){
  if(e.phantom)return null;
  if(!e.parts){
-  const t=TPL[e.boss?BKIND[e.bi==null?0:e.bi%12]:(KIND[e.id]||"human")],f=clamp(e.hp/e.maxHp,0,1);
+  const t=TPL[e.boss&&e.id==="b11"?"nexus":e.boss?BKIND[e.bi==null?0:e.bi%12]:(KIND[e.id]||"human")],f=clamp(e.hp/e.maxHp,0,1);
   e.parts=t.map(([id,n,fr,acc,dm,vital,eff])=>{const m=Math.max(2,Math.round(e.maxHp*fr));return{id,n,max:m,hp:Math.max(1,Math.round(m*f)),acc,dm,vital:!!vital,eff}});
   e._lh=e.hp;
  }
+ if(e.boss&&e.id==="b11")e.parts.forEach(x=>{const t=TPL.nexus.find(y=>y[0]===x.id);if(t)x.n=t[1]});
  if(e._lh!=null&&e.hp>e._lh){const f=(e.hp-e._lh)/e.maxHp;e.parts.forEach(x=>{if(x.hp>0)x.hp=Math.min(x.max,x.hp+Math.round(x.max*f*1.2))})}
  e._lh=e.hp;
  const bs=e.parts.filter(x=>x.hp<=0);
@@ -4128,7 +4172,7 @@ function hitCalc(g,e,x){
  const ab=c.body?brokenCount(c.body,["armL","armR"]):0,armPen=ab>=2?25:ab===1?12:(p.injuries.arms?15:0);
  const hit=clamp(w.acc+p.stats.PER*2-night-storm-needs-g.wpnPen()-armPen-(p.sanity<30?8:0)+x.acc,10,92);
  const af=ab>=2?.6:ab===1?.8:1,lone=p.traits.includes("lone")?1.2:1,cl=g.hasMut("claws")?4:0;
- const red=Math.max(0,e.armor-(w.crit?3:0)-(w.pen||0));
+ const red=Math.max(0,(p.weapon==="core_leviathan"?Math.ceil(e.armor*.5):e.armor)-(w.crit?3:0)-(w.pen||0));
  const f=v=>Math.max(1,Math.round((v+p.stats.FUE+cl)*x.dm*af*lone)-red);
  return{hit,lo:f(w.dmg[0]),hi:f(w.dmg[1]),w,af,lone,cl,red,cost:w.ap||2};
 }
@@ -4155,8 +4199,8 @@ G.act=function(type,partId){
  if(e.exposed){d=Math.round(d*1.35);c.log.push("⚡ ¡Ventana de oportunidad! Daño +35%.")}
  if(e.covered&&c.enemies.some(y=>y.hp>0&&y.intent?.t==="cover"&&y.coverFor===e)){d=Math.round(d*.5);c.log.push(`${e.name} está cubierto: daño a la mitad.`)}
  d=Math.max(1,d-k.red);
- const dealt=Math.min(d,x.hp);x.hp-=dealt;e.hp=Math.max(0,e.hp-d);e._lh=e.hp;
- c.log.push(`${crit?"💥 CRÍTICO · ":""}Impacto en ${x.n.toLowerCase()} de ${e.name}: ${d} daño.`);this.effect("hit");
+ if(e.boss&&G.aegisHit)d=G.aegisHit(c,e,d,k.w);const dealt=Math.min(d,x.hp);x.hp-=dealt;e.hp=Math.max(0,e.hp-d);e._lh=e.hp;
+ if(d>0)c.log.push(`${crit?"💥 CRÍTICO · ":""}Impacto en ${x.n.toLowerCase()} de ${e.name}: ${d} daño.`);this.effect("hit");
  if(x.hp<=0){breakPart(c,e,x);e._lh=e.hp}
  parts(e);this.bossCheck(c);
  if(e.hp<=0)c.log.push(`${e.name} cae.`);
@@ -4167,7 +4211,7 @@ G.wound=function(d,c){const p=this.state.player;p.armorDurability=Math.max(0,p.a
 /* ---------- turno enemigo (copia del existente con esquiva por velocidad, guardia permanente y partes) ---------- */
 G.endTurn=function(){
  const c=this.state.combat,p=this.state.player;if(!c)return;BODY.ensure(this);c.enemies.forEach(BODY.parts);
- for(const id of this.state.party.active){const comp=DB.companions.find(x=>x.id===id),e=c.enemies.find(x=>x.hp>0);if(!comp||!e)continue;const d=between(comp.atk[0],comp.atk[1]);e.hp=Math.max(0,e.hp-d);c.log.push(`${comp.name} causa ${d} daño a ${e.name}.`);if(id==="chispa")p.hp=Math.min(p.maxHp,p.hp+12);if(id==="morales")p.hp=Math.min(p.maxHp,p.hp+15);if(id==="kael")c.guard=true;if(id==="silas"&&e.robot)e.stunned=true;if(id==="tara"&&Math.random()<.4)(e.statuses||=[]).push("veneno")}
+ for(const id of this.state.party.active){const comp=DB.companions.find(x=>x.id===id),e=c.enemies.find(x=>x.hp>0);if(!comp||!e)continue;let d=between(comp.atk[0],comp.atk[1]);if(this.levHit)d=this.levHit(c,e,d);e.hp=Math.max(0,e.hp-d);c.log.push(`${comp.name} causa ${d} daño a ${e.name}.`);if(id==="chispa")p.hp=Math.min(p.maxHp,p.hp+12);if(id==="morales")p.hp=Math.min(p.maxHp,p.hp+15);if(id==="kael")c.guard=true;if(id==="silas"&&e.robot)e.stunned=true;if(id==="tara"&&Math.random()<.4)(e.statuses||=[]).push("veneno")}
  this.resolveDeaths(c);if(p.hp<=0)return this.death();
  if(c.enemies.every(e=>e.hp<=0))return this.victory();
  c.log.push("— Turno enemigo —");
@@ -4389,7 +4433,7 @@ G.victory=function(){
  const c=this.state.combat,p=this.state.player,w=this.state.world,drops=[];
  const u=Math.max(0,Math.min(1,((w.regions&&w.regions[w.loc]&&w.regions[w.loc].danger)||20)/100));
  if(c&&c.enemies){c.enemies.forEach(e=>{
-  if(e.fled)return;
+  if(e.fled||e.avatar)return;
   // comida: casi siempre ración o agua
   if(Math.random()<(e.boss?1:.85)){const n=e.boss?2:1;drops.push(Math.random()<.5?"ration":"water");if(n>1)drops.push(Math.random()<.5?"ration":"water")}
   // equipo: más probable y mejor cuanto más peligrosa es la zona
@@ -4397,6 +4441,7 @@ G.victory=function(){
   const ch=(.12+.30*u)*(e.boss?3:1);
   if(Math.random()<ch){const pl=POOL(k),id=pl[Math.floor(Math.random()*pl.length)],vid=ITEMV(id,tierFor(u,e.boss?1:0));drops.push(vid)}})}
  const r=_v.apply(this,arguments);
+  if(c&&c.enemies)c.enemies.forEach(e=>{if(e.boss){const bi=DB.bosses.findIndex(b=>b.id===e.id);if(bi>=0)this.registerDecision("boss_b"+bi,"Derrotó a "+e.name+".",10)}});
  drops.forEach(id=>{p.inv[id]=(p.inv[id]||0)+1;this.log(`✦ Botín: ${DB.items[id].name}.`)});if(drops.length)this.toast("Botín: "+drops.map(i=>DB.items[i].name).join(", "));
  if(drops.length)try{this.render()}catch(e){}
  return r};
@@ -4862,6 +4907,1171 @@ apply();
 })();
 
 </script>
+<script>
+/* ===== ECONOMÍA · FASE 1 · registro de entradas y salidas de chatarra (solo mide: no cambia ningún valor) =====
+   Guarda en w.mem.eco  { in:{fuente:total}, out:{fuente:total}, days:{día:[entra,sale]}, oth:{función:total} }.
+   Campo nuevo y opcional: las partidas antiguas siguen cargando (se crea al primer movimiento). */
+(function(){
+const G=Game,Z=G.Zone;
+let src=null;
+const LABEL={
+ combate:"Combate (enemigos y jefes)",mision:"Misiones principales",venta:"Venta de materiales",ventaEq:"Venta de armas/armaduras",
+ compra:"Compras al comerciante",contrato:"Contratos de facción",comision:"Comisión del Sindicato",explorar:"Exploración / saqueo",
+ contenedor:"Contenedores del mapa",descanso:"Descanso",reparar:"Reparaciones",fabricar:"Fabricación",caso:"Casos y eventos",
+ servicio:"Servicios y donaciones de facción",mantenimiento:"Mantenimiento diario",viaje:"Peajes y pasos",otros:"Sin clasificar"
+};
+const WRAP={ /* método de Game (o Zone) → fuente */
+ victory:"combate",progressBossQuest:"mision",sellItem:"venta",sell:"venta",sellGear:"ventaEq",sellAllGear:"ventaEq",buy:"compra",
+ contractDone:"contrato",takeContract:"contrato",explore:"explorar",rest:"descanso",repairGear:"reparar",repairAll:"reparar",
+ repairWeapon:"reparar",repairArmor:"reparar",craft:"fabricar",caseChoose:"caso",resolveEvent:"caso",useSvc:"servicio",donate:"servicio",ecoUpkeep:"mantenimiento"
+};
+const WRAPZ={take:"contenedor",takeAll:"contenedor"};
+function wrap(o,name,key){
+ const f=o[name];if(typeof f!=="function"||f.__eco)return;
+ const w=function(){try{ensure()}catch(e){}const prev=src;src=key;try{return f.apply(this,arguments)}finally{src=prev}};w.__eco=1;
+ try{Object.keys(f).forEach(k=>{w[k]=f[k]})}catch(e){}o[name]=w}
+function fname(){try{const L=(new Error().stack||"").split("\n");for(const l of L){const m=/at\s+(?:new\s+)?([\w$.<>]+)\s*\(/.exec(l);if(m&&!/^(note|fname|ensure|set|get)$/.test(m[1]))return m[1].replace(/^(Object|Game|G)\./,"")}}catch(e){}return"?"}
+function box(){const w=G.state&&G.state.world;if(!w)return null;w.mem||={};const e=w.mem.eco||={in:{},out:{},days:{},oth:{}};e.in||={};e.out||={};e.days||={};e.oth||={};return e}
+function note(delta){
+ const e=box();if(!e||!delta)return;const w=G.state.world,k=src||"otros",side=delta>0?"in":"out",a=Math.abs(delta);
+ e[side][k]=(e[side][k]||0)+a;
+ if(!src){const n=fname();e.oth[n]=(e.oth[n]||0)+delta}
+ const d=e.days[w.day]||(e.days[w.day]=[0,0]);d[delta>0?0:1]+=a;
+ const ks=Object.keys(e.days);if(ks.length>45)ks.sort((x,y)=>x-y).slice(0,ks.length-45).forEach(x=>delete e.days[x]);
+}
+/* FASE 1 · paso 1 · G.ECO: multiplicadores de INGRESOS de chatarra por fuente (claves de LABEL: combate, mision, venta, ventaEq, contrato, comision, explorar, contenedor, caso, servicio, otros).
+   Todos a 1 por defecto = comportamiento idéntico al anterior. Solo afecta a entradas (delta>0); los precios (salidas) se tocarán aparte para no desajustar lo que muestra la interfaz.
+   No se guarda en la partida: es una constante de equilibrio del juego. */
+G.ECO=G.ECO||{in:{combate:1,mision:1,venta:1,ventaEq:1,contrato:1,comision:1,explorar:1,contenedor:1,caso:1,servicio:1,otros:1}};
+function adj(d){
+ if(!(d>0))return d;
+ const m=G.ECO&&G.ECO.in&&G.ECO.in[src||"otros"];
+ if(typeof m!=="number"||!isFinite(m)||m<0||m===1)return d;
+ return Math.round(d*m);
+}
+function ensure(){
+ const p=G.state&&G.state.player;if(!p)return;
+ const d=Object.getOwnPropertyDescriptor(p,"scrap");if(d&&d.get&&d.get.__eco)return;
+ let v=p.scrap;if(typeof v!=="number")v=0;
+ const get=function(){return v};get.__eco=1;
+ Object.defineProperty(p,"scrap",{configurable:true,enumerable:true,get,set(n){const o=v;if(typeof n==="number"&&typeof o==="number"&&n!==o){let d=n-o;try{d=adj(d)}catch(e){}v=o+d;try{note(d)}catch(e){}}else v=n}});
+}
+function install(){Object.keys(WRAP).forEach(n=>wrap(G,n,WRAP[n]));Object.keys(WRAPZ).forEach(n=>wrap(Z,n,WRAPZ[n]))}
+install();setTimeout(install,1500);
+setInterval(()=>{try{ensure()}catch(e){}},400);
+G.ecoReport=function(){
+ const e=box();if(!e)return null;const w=G.state.world;
+ const rows=[...new Set([...Object.keys(e.in),...Object.keys(e.out)])].map(k=>({k,n:LABEL[k]||k,i:e.in[k]||0,o:e.out[k]||0})).sort((a,b)=>(b.i+b.o)-(a.i+a.o));
+ const ti=rows.reduce((s,r)=>s+r.i,0),to=rows.reduce((s,r)=>s+r.o,0);
+ return{rows,ti,to,net:ti-to,days:Math.max(1,w.day),oth:Object.entries(e.oth).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,6)};
+};
+G.ecoView=function(){
+ const r=G.ecoReport();if(!r)return;
+ const f=x=>Math.round(x).toLocaleString("es-ES");
+ const tr=r.rows.map(x=>`<tr><td style="padding:3px 6px">${x.n}</td><td style="text-align:right;color:#8fd18a">+${f(x.i)}</td><td style="text-align:right;color:#e07a5f">−${f(x.o)}</td></tr>`).join("")||`<tr><td colspan="3" style="padding:8px;opacity:.7">Todavía no hay movimientos de chatarra.</td></tr>`;
+ const oth=r.oth.length?`<div class="text-[10px] mt-2" style="opacity:.7">Sin clasificar por función: ${r.oth.map(([n,v])=>`${n} (${v>0?"+":""}${f(v)})`).join(" · ")}</div>`:"";
+ G.modal(`<h2 class="font-display text-2xl">📊 ECONOMÍA · chatarra</h2><p class="text-[11px]" style="opacity:.75">Solo medición: no cambia ningún valor del juego. Acumulado de esta partida (${r.days} días).</p>
+ <table style="width:100%;font-size:12px;margin-top:8px"><thead><tr style="opacity:.6"><th style="text-align:left;padding:3px 6px">Origen / destino</th><th style="text-align:right">Entra</th><th style="text-align:right">Sale</th></tr></thead><tbody>${tr}</tbody>
+ <tfoot><tr style="border-top:1px solid #6b2e1a"><td style="padding:5px 6px"><b>TOTAL</b></td><td style="text-align:right;color:#8fd18a"><b>+${f(r.ti)}</b></td><td style="text-align:right;color:#e07a5f"><b>−${f(r.to)}</b></td></tr></tfoot></table>
+ <p class="text-xs mt-2">Balance: <b>${r.net>=0?"+":""}${f(r.net)}</b> · media de entrada <b>${f(r.ti/r.days)}</b>/día · de salida <b>${f(r.to/r.days)}</b>/día</p>${oth}
+ <div class="mt-3"><button class="action" onclick="Game.closeModal()">Cerrar</button></div>`);
+};
+})();
+
+</script>
+<script>
+/* ===== FASE 2 · JEFE 1 · CENTINELA-9 SUPREMO · «Escudo Aegis» =====
+   Mecánica propia (no la comparte ningún otro jefe):
+   · Escudo Aegis: absorbe el daño de tus armas y granadas antes que su vida (20 % de la vida máxima).
+     Las armas de energía lo dañan ×2,5 y las granadas ×2. El daño de aliados y habilidades lo atraviesa.
+   · Al romperlo queda sin escudo y vulnerable (+25 % de daño) durante 2 rondas.
+   · Si no rompes el sensor, el escudo se recompone al 50 % a los 3 turnos de caer.
+   · Romper el SENSOR (cabeza) lo apaga para siempre: sin escudo ni recarga.
+   · FASE III · Modo de purga: el escudo se reactiva entero (salvo que el sensor esté roto).
+   Botín único: Cañón Aegis (arma de energía épica).  */
+(function(){
+const G=Game,BID="b0";
+/* botín único (se define después del catálogo: no entra en variantes ni en botín aleatorio) */
+DB.items.aegis_cannon={name:"Cañón Aegis",type:"weapon",rarity:"epic",dmg:[32,48],acc:90,crit:12,pen:6,ap:2,price:780,art:"energy",col:"#5ac8ff",base:"aegis_cannon",desc:"Arrebatado a CENTINELA-9. Su celda de energía perfora cualquier escudo."};
+const b0=(DB.bosses||[]).find(b=>b.id===BID);if(b0)b0.loot="aegis_cannon";
+const isC=e=>!!(e&&e.boss&&e.id===BID);
+const sensorOut=e=>!!(e.parts&&e.parts.some(x=>x.id==="head"&&x.hp<=0));
+function init(e){if(e.aegis==null||(e.aegis===e.aegisMax&&e.aegisFor!==e.maxHp)){e.aegisFor=e.maxHp;e.aegisMax=Math.max(10,Math.round(e.maxHp*.2));e.aegis=e.aegisMax;e.aegisBreakRound=null;e.noRegen=false}}
+const MULT=(w,kind)=>kind==="grenade"?2:(w&&w.art==="energy")?2.5:1;
+/* daño del jugador → devuelve el daño que pasa a la vida del jefe */
+G.aegisHit=function(c,e,d,w,kind){
+ if(!isC(e))return d;init(e);
+ if(e.aegis<=0){ if(e.aegisBreakRound!=null&&c.round<=e.aegisBreakRound+2){d=Math.round(d*1.25);c.log.push("⚡ Sin escudo: los sistemas de CENTINELA-9 están expuestos (+25%).")} return d}
+ const m=MULT(w,kind),dmgS=d*m,abs=Math.min(dmgS,e.aegis);e.aegis-=abs;
+ c.log.push(`🛡 El escudo Aegis absorbe ${Math.round(abs)}${m>1?` (×${m} por ${kind==="grenade"?"explosivo":"energía"})`:""}. Escudo: ${Math.round(e.aegis)}/${e.aegisMax}.`);
+ let rest=Math.max(0,Math.round(d-abs/m));
+ if(e.aegis<=0){e.aegis=0;e.aegisBreakRound=c.round;e.stunned=true;c.log.push("💥 ¡ESCUDO AEGIS DESTRUIDO! CENTINELA-9 se reinicia: perderá su próxima acción.")}
+ return rest;
+};
+/* granadas: el explosivo daña el escudo ×2 */
+const _gr=G.grenade;
+G.grenade=function(){
+ const c=this.state.combat,p=this.state.player;if(!c)return _gr.apply(this,arguments);
+ const e=c.enemies[c.target]||c.enemies[0];
+ if(!(isC(e)&&(init(e),e.aegis>0)))return _gr.apply(this,arguments);
+ if(p.ap<3)return this.toast("Necesitas 3 AP.");if(!p.inv.grenade)return this.toast("No tienes granadas.");
+ p.ap-=3;p.inv.grenade--;const d=48+p.stats.ING*2+(p.talents.tech||0)*10,rest=G.aegisHit(c,e,d,null,"grenade");
+ e.hp=Math.max(0,e.hp-rest);c.log.push(`Granada: ${d} daño a ${e.name}${rest<d?` (${rest} llegan a su casco)`:""}.`);
+ this.effect("explosion");this.bossCheck(c);if(e.hp<=0)c.log.push(`${e.name} cae.`);this.afterAction();
+};
+/* sensor roto, recarga y fase III (se evalúa tras cualquier daño y cada ronda) */
+const _bc=G.bossCheck;
+G.bossCheck=function(c){
+ const prev=new Map();if(c)c.enemies.forEach(e=>{if(isC(e))prev.set(e,e.ph||1)});
+ const r=_bc.apply(this,arguments);
+ if(c)c.enemies.forEach(e=>{if(!isC(e)||e.hp<=0)return;init(e);
+  if(sensorOut(e)&&!e.noRegen){e.noRegen=true;if(e.aegis>0){e.aegis=0;e.aegisBreakRound=c.round}c.log.push("📡 ¡Sensor destruido! El escudo Aegis se apaga y no podrá recomponerse.")}
+  if(!e.noRegen){
+   if((e.ph||1)===3&&(prev.get(e)||1)<3){e.aegis=e.aegisMax;c.log.push("🛡 PROTOCOLO DE PURGA: el escudo Aegis se reactiva por completo.")}
+   else if(e.aegis<=0&&e.aegisBreakRound!=null&&c.round>=e.aegisBreakRound+3){e.aegis=Math.round(e.aegisMax*.5);e.aegisBreakRound=null;c.log.push("🛡 El escudo Aegis se recompone al 50%. ¡Rompe el sensor para evitarlo!")}
+  }});
+ return r;
+};
+/* barra de escudo en el panel de combate */
+const _cv=G.combatView;
+G.combatView=function(){
+ let h=_cv.apply(this,arguments);const c=this.state.combat;if(!c)return h;
+ const e=c.enemies.find(x=>isC(x)&&x.hp>0);if(!e)return h;init(e);
+ const pct=Math.round(e.aegis/e.aegisMax*100),st=e.noRegen?"APAGADO · sensor destruido":e.aegis>0?`Escudo Aegis ${Math.round(e.aegis)}/${e.aegisMax} · energía ×2,5 · granada ×2`:(e.aegisBreakRound!=null?`CAÍDO · se recompone en ${Math.max(0,e.aegisBreakRound+3-c.round)} turnos`:"CAÍDO");
+ const bar=`<div class="it" style="border-left:3px solid #5ac8ff"><b>🛡 ${st}</b><div style="height:6px;background:#10222c;margin-top:4px"><div style="height:6px;width:${pct}%;background:linear-gradient(90deg,#2a7fa8,#5ac8ff)"></div></div></div>`;
+ return h.indexOf('<div class="intents">')>=0?h.replace('<div class="intents">','<div class="intents">'+bar):h;
+};
+})();
+
+</script>
+<script>
+/* ===== FASE 2 · JEFE 2 · REINA DE LA COLMENA · «Colmena viva» =====
+   Mecánica propia (no la comparte ningún otro jefe):
+   · Coraza de la colmena: cada cría viva (Zánganos y refuerzos) le quita un 15 % del daño que recibe (máx. 45 %).
+   · Puesta: cada 3 turnos (3, 6, 9…) pone huevos, y tarda 2 turnos en eclosionar a un Zángano. Cada huevo se destruye con 1 AP.
+     El calendario de puestas y eclosiones se ve siempre en el panel: sin trampas.
+   · Granada: ignora la coraza, revienta todos los huevos y hiere a mitad a las crías que no sean el objetivo.
+   · FASE I  : 1 huevo por puesta.
+   · FASE II : 2 huevos por puesta. Cada cría viva la enardece (+10 % de daño, máx. +30 %).
+   · FASE III: 3 huevos que eclosionan en 1 turno. Cada 2 turnos devora una cría y cura un 6 % de su vida.
+   · Al morir la Reina, la colmena se desmorona: sus crías mueren con ella.
+   Botín único: Aguijón de la Reina (arma épica; sus impactos dejan una toxina que daña durante 3 turnos).
+   Todo el estado vive en el propio enemigo (e.eggs, e.tox): las partidas antiguas y los guardados a mitad de combate siguen cargando. */
+(function(){
+const G=Game,BID="b1",LOOT="aguijon_reina",MAXKIN=4,MAXEGG=4;
+DB.items[LOOT]={name:"Aguijón de la Reina",type:"weapon",rarity:"epic",dmg:[30,44],acc:92,crit:14,pen:4,ap:2,price:740,art:"machete",col:"#8fbf3a",base:LOOT,desc:"Arrancado a la Reina de la Colmena. Cada impacto deja una toxina que sigue dañando 3 turnos."};
+const b1=(DB.bosses||[]).find(b=>b.id===BID);if(b1)b1.loot=LOOT;
+const isQ=e=>!!(e&&e.boss&&e.id===BID);
+const kin=(c,q)=>c.enemies.filter(x=>x!==q&&x.hp>0&&!x.phantom);
+const coraza=n=>Math.min(.45,.15*n);
+const init=q=>{if(!Array.isArray(q.eggs))q.eggs=[]};
+function spawn(c,q){
+ const t=DB.enemies.find(x=>x.id==="e8")||DB.enemies[0];
+ const hp=Math.max(18,Math.round(q.maxHp*.08));
+ const z={...t,name:"Zángano de la colmena",hp,maxHp:hp,damage:q.damage.map(x=>Math.max(2,Math.round(x*.3))),armor:2,boss:false,stunned:false,arch:"pack",intent:{t:"strike"},xp:1,scrap:[0,0],hive:true};
+ delete z.parts;c.enemies.push(z);return z;
+}
+/* 1) coraza: el daño de tus armas y habilidades pasa por ella */
+const _ah=G.aegisHit;
+G.aegisHit=function(c,e,d,w,kind){
+ if(_ah)d=_ah.apply(this,arguments);
+ if(!isQ(e)||!(d>0))return d;
+ const n=kin(c,e).length;if(!n)return d;
+ const m=coraza(n),red=Math.round(d*m);if(red<=0)return d;
+ c.log.push(`🐝 La colmena la protege: −${red} daño (${n} cría${n>1?"s":""}, −${Math.round(m*100)}%).`);
+ return Math.max(1,d-red);
+};
+/* 2) granada: revienta la nidada y hiere a las crías (la Reina solo recibe el daño normal si es el objetivo) */
+const _gr=G.grenade;
+G.grenade=function(){
+ const c=this.state.combat,p=this.state.player,q=c&&c.enemies.find(x=>isQ(x)&&x.hp>0);
+ if(q&&p.ap>=3&&(p.inv.grenade||0)>0){
+  init(q);const tgt=c.enemies[c.target]||c.enemies[0],half=Math.round((48+p.stats.ING*2+(p.talents.tech||0)*10)*.5);
+  if(q.eggs.length){c.log.push(`💥 La explosión revienta ${q.eggs.length} huevo${q.eggs.length>1?"s":""} de la colmena.`);q.eggs=[]}
+  let n=0;c.enemies.forEach(x=>{if(x!==q&&x!==tgt&&x.hp>0&&!x.phantom){x.hp=Math.max(0,x.hp-half);n++}});
+  if(n)c.log.push(`💥 La onda expansiva alcanza a ${n} cría${n>1?"s":""}: ${half} daño.`);
+ }
+ return _gr.apply(this,arguments);
+};
+/* 3) destruir un huevo: 1 AP */
+G.hiveBreak=function(i){
+ const c=this.state.combat,p=this.state.player;if(!c)return;
+ const q=c.enemies.find(x=>isQ(x)&&x.hp>0);if(!q||!q.eggs||!q.eggs[i])return;
+ if(p.ap<1)return this.toast("Necesitas 1 AP.");
+ p.ap-=1;q.eggs.splice(i,1);c.defStreak=0;c.log.push("🥚 Destruyes un huevo antes de que eclosione.");this.afterAction();
+};
+/* 4) la colmena se desmorona al morir la Reina */
+const _bc=G.bossCheck;
+G.bossCheck=function(c){
+ const r=_bc.apply(this,arguments);
+ if(c)c.enemies.forEach(q=>{
+  if(!isQ(q)||q.hp>0||q.collapsed)return;
+  q.collapsed=true;q.eggs=[];let n=0;
+  c.enemies.forEach(x=>{if(x!==q&&x.hp>0&&!x.phantom&&(x.hive||/^Refuerzo: /.test(x.name))){x.hp=0;x.popped=true;n++}});
+  c.log.push("🐝 La Reina cae y la colmena se desmorona"+(n?`: ${n} cría${n>1?"s mueren":" muere"} con ella.`:"."));
+ });
+ return r;
+};
+/* 5) cada ronda: eclosiones, puestas, devorar (fase III) y toxina del Aguijón */
+function tick(c,q){
+ init(q);const ph=q.ph||1,lg=c.log;
+ q.eggs=q.eggs.filter(g=>{
+  if(g.h>c.round)return true;
+  if(kin(c,q).length>=MAXKIN){g.h=c.round+1;return true}
+  spawn(c,q);lg.push("🥚 Un huevo eclosiona: nace un Zángano de la colmena.");return false;
+ });
+ if(c.round%3===0){
+  const want=ph>=3?3:ph===2?2:1,k=Math.min(want,MAXEGG-q.eggs.length),dl=ph>=3?1:2;
+  for(let i=0;i<k;i++)q.eggs.push({h:c.round+dl});
+  if(k>0)lg.push(`🥚 La Reina pone ${k} huevo${k>1?"s":""}: eclosionará${k>1?"n":""} en ${dl} turno${dl>1?"s":""}.`);
+ }
+ if(ph>=3&&c.round%2===0){
+  const f=kin(c,q).sort((a,b)=>a.hp-b.hp)[0];
+  if(f){f.hp=0;f.popped=true;const h=Math.round(q.maxHp*.06);q.hp=Math.min(q.maxHp,q.hp+h);lg.push(`🐝 La Reina devora a ${f.name} y recupera ${h} de vida.`)}
+ }
+}
+const _et=G.endTurn;
+G.endTurn=function(){
+ const c=this.state.combat,q=c&&c.enemies.find(x=>isQ(x)&&x.hp>0);
+ let orig=null,scaled=null;
+ if(q){init(q);const n=kin(c,q).length;
+  if(n>0&&(q.ph||1)>=2){const f=1+Math.min(.3,.1*n);orig=q.damage;scaled=orig.map(x=>Math.ceil(x*f));q.damage=scaled;c.log.push(`🐝 Las crías la enardecen: su daño sube un ${Math.round((f-1)*100)}% este turno.`)}}
+ let r;
+ try{r=_et.apply(this,arguments)}
+ finally{if(orig){if(q.damage===scaled)q.damage=orig;else q.damage=q.damage.map((x,i)=>Math.max(1,Math.round(x*orig[i]/scaled[i])))}}
+ const c2=this.state.combat;
+ if(!c2||c2!==c||this.state.dead||this.state.player.hp<=0)return r;
+ let changed=false;
+ c2.enemies.forEach(e=>{if(e.tox&&e.hp>0){e.hp=Math.max(0,e.hp-e.tox.d);c2.log.push(`☣ La toxina corroe a ${e.name}: ${e.tox.d} daño.`);if(--e.tox.t<=0)delete e.tox;changed=true}});
+ const q2=c2.enemies.find(x=>isQ(x)&&x.hp>0);
+ if(q2){tick(c2,q2);changed=true}
+ if(changed){this.bossCheck(c2);if(c2.enemies.every(e=>e.hp<=0))return this.victory();try{this.render()}catch(e){}}
+ return r;
+};
+/* 6) Aguijón de la Reina: el enemigo golpeado queda con toxina 3 turnos */
+const _act=G.act;
+G.act=function(type){
+ const c=this.state.combat,p=this.state.player,t=(c&&p&&p.weapon===LOOT&&(type==="atk"||type==="attack"))?c.enemies[c.target]:null,h0=t?t.hp:0;
+ const r=_act.apply(this,arguments);
+ if(t&&t.hp>0&&t.hp<h0&&!t.phantom)t.tox={t:3,d:Math.max(2,Math.round(t.maxHp*(t.boss?.02:.08)))};
+ return r;
+};
+/* 7) panel de la colmena en el combate */
+const _cv=G.combatView;
+G.combatView=function(){
+ let h=_cv.apply(this,arguments);const c=this.state.combat,p=this.state.player;if(!c)return h;
+ const q=c.enemies.find(x=>isQ(x)&&x.hp>0);if(!q)return h;init(q);
+ const n=kin(c,q).length,ph=q.ph||1,m=Math.round(coraza(n)*100),r=c.round;
+ const nextLay=r%3===0?r+3:r+(3-r%3),nextEat=r%2===0?r+2:r+1;
+ const eggs=q.eggs.map((g,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:3px;font-size:11px"><span>🥚 Huevo · eclosiona en ${Math.max(0,g.h-r)} turno${g.h-r===1?"":"s"}</span><button class="action" ${p.ap<1?"disabled":""} onclick="Game.hiveBreak(${i})">Destruir · 1 AP</button></div>`).join("");
+ const notes=[`Puesta: turno ${nextLay} · ${ph>=3?3:ph===2?2:1} huevo${ph>=2?"s":""}`];
+ if(ph>=2)notes.push(`Enardecida: +${Math.min(30,10*n)}% de daño por crías vivas`);
+ if(ph>=3)notes.push(`Devora una cría y cura 6% en el turno ${nextEat}`);
+ const bar=`<div class="it" style="border-left:3px solid #8fbf3a"><b>🐝 COLMENA · ${n} cría${n===1?"":"s"} viva${n===1?"":"s"} · coraza −${m}%</b><div style="font-size:10px;opacity:.8;margin-top:2px">${notes.join(" · ")} · Granada: ignora la coraza y revienta los huevos</div>${eggs}</div>`;
+ return h.indexOf('<div class="intents">')>=0?h.replace('<div class="intents">','<div class="intents">'+bar):h;
+};
+})();
+
+</script>
+<script>
+/* ===== FASE 2 · JEFE 3 · CAPATAZ FERRO, EL FUNDIDOR · «El Horno» =====
+   Mecánica propia (no la comparte ningún otro jefe):
+   · Calor (0-100): sube cada turno (+12 fase I, +18 fase II, +25 fase III) y +15 más cuando lanza metal fundido.
+   · Metal al rojo: cuanto más calor, más daño haces a Ferro y más daño te hace él (+0,4 % por punto, hasta +40 % para ambos).
+   · A 100 de calor anuncia una DESCARGA DEL HORNO (se ve en sus intenciones): golpe devastador, tras el cual queda expuesto.
+     Se evita enfriándolo, aturdiéndolo, o cubriéndote (Esquiva / Guardia). Tras descargar, el calor vuelve a 30 (fase III: 50).
+   · Enfriar el horno: 2 AP + 1 agua embotellada, −40 de calor. Si estaba a 60 o más: CHOQUE TÉRMICO (6 % de su vida y queda expuesto).
+   · La granada y los aliados no pasan por el metal al rojo (solo tus armas y habilidades).
+   Botín único: Coraza del Fundidor (armadura épica: +2 de defensa por debajo del 50 % de vida).
+   Todo el estado vive en el propio enemigo (e.heat, e.dumping): las partidas antiguas y los guardados a mitad de combate siguen cargando. */
+(function(){
+const G=Game,BID="b2",LOOT="coraza_fundidor",GAIN=[0,12,18,25];
+DB.items[LOOT]={name:"Coraza del Fundidor",type:"armor",rarity:"epic",def:13,rad:12,price:700,look:"vgarmor",base:LOOT,desc:"Placas de escoria templadas en el horno de Ferro. Por debajo del 50% de vida el metal se endurece: +2 de defensa."};
+const b2=(DB.bosses||[]).find(b=>b.id===BID);if(b2)b2.loot=LOOT;
+const isF=e=>!!(e&&e.boss&&e.id===BID);
+const init=q=>{if(typeof q.heat!=="number")q.heat=0};
+/* armadura: +2 de defensa con menos de la mitad de la vida */
+const _ad=G.armorDef;
+G.armorDef=function(){
+ let v=_ad.apply(this,arguments);const p=this.state&&this.state.player;
+ if(p&&p.armor===LOOT&&p.hp<p.maxHp*.5)v+=2;
+ return v;
+};
+/* 1) metal al rojo: tus golpes hacen más daño cuanto más calor */
+const _ah=G.aegisHit;
+G.aegisHit=function(c,e,d,w,kind){
+ if(_ah)d=_ah.apply(this,arguments);
+ if(!isF(e)||!(d>0))return d;init(e);
+ if(e.heat<=0)return d;
+ const pct=Math.round(e.heat*.4);
+ if(e.heat>=30)c.log.push(`🔥 El metal al rojo cede: +${pct}% de daño.`);
+ return Math.max(1,Math.round(d*(1+e.heat*.004)));
+};
+/* 2) enfriar el horno */
+G.coolFerro=function(){
+ const c=this.state.combat,p=this.state.player;if(!c)return;
+ const q=c.enemies.find(x=>isF(x)&&x.hp>0);if(!q)return;init(q);
+ if(p.ap<2)return this.toast("Necesitas 2 AP.");
+ if(!((p.inv.water||0)>0))return this.toast("Necesitas 1 agua embotellada.");
+ if(q.heat<=0)return this.toast("El horno ya está frío.");
+ p.ap-=2;p.inv.water--;const h0=q.heat;q.heat=Math.max(0,q.heat-40);
+ c.log.push(`💧 Echas agua al horno de Ferro: calor ${h0} → ${q.heat}.`);
+ if(h0>=60){const d=Math.round(q.maxHp*.06);q.hp=Math.max(0,q.hp-d);q.exposed=true;c.log.push(`⚡ ¡CHOQUE TÉRMICO! La escoria se agrieta: ${d} daño y Ferro queda expuesto.`)}
+ if(q.dumping&&q.heat<100){q.dumping=false;q.intent={t:"strike"};c.log.push("💧 La descarga del horno se cancela.")}
+ c.defStreak=0;this.bossCheck(c);this.afterAction();
+};
+/* 3) un cambio de fase vuelve a planificar su turno: la descarga anunciada no se pierde */
+const _bc=G.bossCheck;
+G.bossCheck=function(c){
+ const r=_bc.apply(this,arguments);
+ if(c)c.enemies.forEach(q=>{if(isF(q)&&q.hp>0&&q.dumping&&!q.stunned&&!(q.intent&&q.intent.t==="discharge"))q.intent={t:"discharge"}});
+ return r;
+};
+/* 4) cada ronda: sube el calor, y a 100 anuncia la descarga */
+function heatTick(c,q,t0,wasStunned){
+ init(q);const ph=q.ph||1;
+ if(q.dumping){
+  q.dumping=false;q.heat=ph>=3?50:30;
+  c.log.push(t0==="discharge"&&!wasStunned?`🔥 El horno se vacía: el calor de Ferro baja a ${q.heat}.`:`💤 Aturdido, Ferro no completa la descarga: el calor baja a ${q.heat}.`);
+  return;
+ }
+ const g=(GAIN[ph]||12)+(t0==="throw"?15:0);
+ q.heat=Math.min(100,q.heat+g);
+ if(q.heat>=100){q.dumping=true;q.intent={t:"discharge"};c.log.push("🔥 ¡EL HORNO ESTÁ AL LÍMITE! Descargará el próximo turno: enfríalo, aturde a Ferro o prepárate (Esquiva / Guardia).")}
+}
+const _et=G.endTurn;
+G.endTurn=function(){
+ const c=this.state.combat,q=c&&c.enemies.find(x=>isF(x)&&x.hp>0);
+ if(!q)return _et.apply(this,arguments);
+ init(q);const t0=q.intent&&q.intent.t,wasStunned=!!q.stunned;
+ let orig=q.damage,scaled=null;
+ if(q.heat>=20){const f=1+q.heat*.004;scaled=orig.map(x=>Math.ceil(x*f));q.damage=scaled;c.log.push(`🔥 Ferro arde a ${q.heat}º: su daño sube un ${Math.round((f-1)*100)}% este turno.`)}
+ let r;
+ try{r=_et.apply(this,arguments)}
+ finally{if(scaled){if(q.damage===scaled)q.damage=orig;else q.damage=q.damage.map((x,i)=>Math.max(1,Math.round(x*orig[i]/scaled[i])))}}
+ const c2=this.state.combat;
+ if(!c2||c2!==c||this.state.dead||this.state.player.hp<=0||!(q.hp>0))return r;
+ heatTick(c2,q,t0,wasStunned);
+ try{this.render()}catch(e){}
+ return r;
+};
+/* 5) panel del horno */
+const _cv=G.combatView;
+G.combatView=function(){
+ let h=_cv.apply(this,arguments);const c=this.state.combat,p=this.state.player;if(!c)return h;
+ const q=c.enemies.find(x=>isF(x)&&x.hp>0);if(!q)return h;init(q);
+ const ph=q.ph||1,hv=Math.round(q.heat),w=p.inv.water||0,can=p.ap>=2&&w>0&&hv>0;
+ const st=q.dumping?"¡DESCARGA INMINENTE!":hv>=60?"Al rojo · el choque térmico hará daño extra":hv>=30?"Caliente":"Frío";
+ const bar=`<div class="it" style="border-left:3px solid #e8602a"><b>🔥 HORNO · calor ${hv}/100 · ${st}</b><div style="height:6px;background:#2a1208;margin-top:4px"><div style="height:6px;width:${hv}%;background:linear-gradient(90deg,#d8962a,#e8402a)"></div></div><div style="font-size:10px;opacity:.8;margin-top:3px">+${Math.round(hv*.4)}% de daño (tuyo y suyo) · calor +${GAIN[ph]||12} por turno (+15 si lanza metal) · a 100 descarga</div><div style="margin-top:4px"><button class="action" ${can?"":"disabled"} onclick="Game.coolFerro()">💧 Enfriar · 2 AP + 1 agua (tienes ${w})</button></div></div>`;
+ return h.indexOf('<div class="intents">')>=0?h.replace('<div class="intents">','<div class="intents">'+bar):h;
+};
+})();
+
+</script>
+<script>
+/* ===== FASE 2 · JEFE 4 · MADRE ANCESTRAL DEL PANTANO · «El Pantano» =====
+   Mecánica propia (no la comparte ningún otro jefe):
+   · Esporas: al final de cada turno enemigo te irradian (+3 / +5 / +8 rads según la fase). Cuentan tu resistencia
+     (armadura + resistencia propia), así que un traje antirradiación o los antirrads importan de verdad. Doble si está hundida.
+   · Marea: la Madre se hunde en el fango y entonces recibe un 75 % menos de daño y regenera vida (4 % fase I, 3 % fase II).
+       FASE I : se hunde cada 3 turnos (3, 6, 9…).   FASE II: se hunde un turno sí y otro no (pares).
+       FASE III: ya no se hunde, pero «el pantano entero responde»: +20 % de daño y esporas más fuertes.
+   · Granada: la explosión la saca del fango (emerge y queda expuesta). El calendario de la marea se ve siempre en el panel.
+   Botín único: Manto del Pantano (armadura épica con gran resistencia a la radiación; cura un 2 % de vida por turno de combate).
+   Todo el estado vive en el propio enemigo (e.sub): las partidas antiguas y los guardados a mitad de combate siguen cargando. */
+(function(){
+const G=Game,BID="b3",LOOT="manto_pantano",SPORE=[0,3,5,8];
+DB.items[LOOT]={name:"Manto del Pantano",type:"armor",rarity:"epic",def:9,rad:55,price:620,look:"hazmat",base:LOOT,desc:"Fibras vivas de la Madre Ancestral: filtran la radiación y cierran heridas. Cura un 2% de vida por turno de combate."};
+const b3=(DB.bosses||[]).find(b=>b.id===BID);if(b3)b3.loot=LOOT;
+const isM=e=>!!(e&&e.boss&&e.id===BID);
+/* 1) hundida: casi inmune a tus armas y habilidades */
+const _ah=G.aegisHit;
+G.aegisHit=function(c,e,d,w,kind){
+ if(_ah)d=_ah.apply(this,arguments);
+ if(!isM(e)||!e.sub||!(d>0))return d;
+ c.log.push("🌿 Hundida en el fango: −75% de daño. Una granada la sacaría.");
+ return Math.max(1,Math.round(d*.25));
+};
+/* 2) granada: la saca del fango */
+const _gr=G.grenade;
+G.grenade=function(){
+ const c=this.state.combat,p=this.state.player,q=c&&c.enemies.find(x=>isM(x)&&x.hp>0);
+ if(q&&q.sub&&p.ap>=3&&(p.inv.grenade||0)>0){q.sub=false;q.exposed=true;c.log.push("💥 La explosión la saca del fango: la Madre emerge y queda expuesta.")}
+ return _gr.apply(this,arguments);
+};
+/* 3) en fase III ya no hay marea */
+const _bc=G.bossCheck;
+G.bossCheck=function(c){
+ const r=_bc.apply(this,arguments);
+ if(c)c.enemies.forEach(q=>{if(isM(q)&&q.hp>0&&(q.ph||1)>=3&&q.sub){q.sub=false;c.log.push("🌿 El pantano entero responde: la Madre emerge para no volver a hundirse.")}});
+ return r;
+};
+/* 4) cada ronda: esporas y marea */
+function spores(c,q,p){
+ const ph=q.ph||1,res=Math.max(0,Math.min(100,((DB.items[p.armor]||{}).rad||0)+(p.radRes||0)));
+ const n=Math.ceil((SPORE[ph]||3)*(q.sub?2:1)*(1-res/100));
+ if(n<=0){c.log.push("☢ Las esporas rebotan en tu protección.");return}
+ p.rad=Math.min(100,(p.rad||0)+n);c.log.push(`☢ Las esporas del pantano te irradian: +${n} rads.`);
+}
+function tide(c,q){
+ const r=c.round,ph=q.ph||1,sub=ph===1?r%3===0:ph===2?r%2===0:false;
+ if(sub&&!q.sub)c.log.push("🌿 La Madre se hunde en el fango: casi nada la daña y se regenera.");
+ if(!sub&&q.sub)c.log.push("🌿 La Madre emerge del fango.");
+ q.sub=sub;
+ if(sub){const h=Math.round(q.maxHp*(ph>=2?.03:.04));q.hp=Math.min(q.maxHp,q.hp+h);c.log.push(`🌿 El fango la regenera: +${h} de vida.`)}
+}
+const _et=G.endTurn;
+G.endTurn=function(){
+ const c=this.state.combat,p=this.state.player,q=c&&c.enemies.find(x=>isM(x)&&x.hp>0);
+ let orig=null,scaled=null;
+ if(q&&(q.ph||1)>=3){orig=q.damage;scaled=orig.map(x=>Math.ceil(x*1.2));q.damage=scaled;c.log.push("🌿 El pantano entero responde: su daño sube un 20% este turno.")}
+ let r;
+ try{r=_et.apply(this,arguments)}
+ finally{if(scaled){if(q.damage===scaled)q.damage=orig;else q.damage=q.damage.map((x,i)=>Math.max(1,Math.round(x*orig[i]/scaled[i])))}}
+ const c2=this.state.combat;
+ if(!c2||c2!==c||this.state.dead||p.hp<=0)return r;
+ let changed=false;
+ if(p.armor===LOOT&&p.hp<p.maxHp){const h=Math.max(1,Math.round(p.maxHp*.02));p.hp=Math.min(p.maxHp,p.hp+h);c2.log.push(`🌿 El Manto del Pantano cierra tus heridas: +${h} vida.`);changed=true}
+ if(q&&q.hp>0){spores(c2,q,p);tide(c2,q);changed=true}
+ if(changed){try{this.render()}catch(e){}}
+ return r;
+};
+/* 5) panel del pantano */
+const _cv=G.combatView;
+G.combatView=function(){
+ let h=_cv.apply(this,arguments);const c=this.state.combat,p=this.state.player;if(!c)return h;
+ const q=c.enemies.find(x=>isM(x)&&x.hp>0);if(!q)return h;
+ const ph=q.ph||1,r=c.round;
+ let tideTxt;
+ if(ph>=3)tideTxt="Sin marea · daño +20% · esporas más fuertes";
+ else{const per=ph===1?3:2,next=r%per===0?r+per:r+(per-r%per);tideTxt=q.sub?"HUNDIDA: −75% de daño y se regenera":`En superficie · se hunde en el turno ${next}`}
+ const res=Math.max(0,Math.min(100,((DB.items[p.armor]||{}).rad||0)+(p.radRes||0))),n=Math.ceil((SPORE[ph]||3)*(q.sub?2:1)*(1-res/100));
+ const bar=`<div class="it" style="border-left:3px solid #6fae3a"><b>🌿 PANTANO · ${tideTxt}</b><div style="font-size:10px;opacity:.8;margin-top:2px">Esporas: +${n} rads al final de cada turno (tu resistencia: ${res}%) · Granada: la saca del fango</div></div>`;
+ return h.indexOf('<div class="intents">')>=0?h.replace('<div class="intents">','<div class="intents">'+bar):h;
+};
+})();
+
+</script>
+<script>
+/* ===== FASE 2 · JEFE 5 · OPERADOR ZENIT · «La Distancia» =====
+   Mecánica propia (no la comparte ningún otro jefe): la distancia entre vosotros (3 = lejos … 0 = cuerpo a cuerpo).
+   · Empieza a 3. Acercarte cuesta 1 AP por paso (botón del panel).
+   · A más distancia, Zenit dispara más fuerte (×0,7 cuerpo a cuerpo … ×1,3 a 3 pasos) y tus armas rinden menos (×1,2 … ×0,75).
+   · Zenit retrocede un paso tras su turno: FASE I cada 2 turnos (los pares), FASE II cada turno.
+   · FASE III: se atrinchera y no retrocede, pero a 2 o más pasos recibe un 40 % menos de daño: hay que acercarse y mantenerse cerca.
+   · Granada: no depende de la distancia (ni de la trinchera).
+   Botín único: Fusil del Faro (arma épica; el primer impacto de cada combate hace un 50 % extra).
+   Todo el estado vive en el propio enemigo (e.dist): las partidas antiguas y los guardados a mitad de combate siguen cargando. */
+(function(){
+const G=Game,BID="b4",LOOT="fusil_faro";
+DB.items[LOOT]={name:"Fusil del Faro",type:"weapon",rarity:"epic",dmg:[34,50],acc:95,crit:18,pen:5,ap:3,price:820,art:"rifle",col:"#d8c35a",base:LOOT,desc:"El fusil de precisión de Zenit. El primer impacto de cada combate hace un 50% de daño extra."};
+const b4=(DB.bosses||[]).find(b=>b.id===BID);if(b4)b4.loot=LOOT;
+const isZ=e=>!!(e&&e.boss&&e.id===BID);
+const init=q=>{if(typeof q.dist!=="number")q.dist=3};
+const hisMul=d=>.7+.2*d, myMul=d=>.75+.15*(3-d);
+/* 1) tus golpes dependen de la distancia (y de la trinchera en fase III) */
+const _ah=G.aegisHit;
+G.aegisHit=function(c,e,d,w,kind){
+ if(_ah)d=_ah.apply(this,arguments);
+ if(!isZ(e)||!(d>0))return d;init(e);
+ let m=myMul(e.dist),why=`a ${e.dist} paso${e.dist===1?"":"s"}: tu daño ×${m.toFixed(2)}`;
+ if((e.ph||1)>=3&&e.dist>=2){m*=.6;why+=" · atrincherado −40%"}
+ c.log.push(`🎯 ${why}.`);
+ return Math.max(1,Math.round(d*m));
+};
+/* 2) acercarte */
+G.zenitAdvance=function(){
+ const c=this.state.combat,p=this.state.player;if(!c)return;
+ const q=c.enemies.find(x=>isZ(x)&&x.hp>0);if(!q)return;init(q);
+ if(q.dist<=0)return this.toast("Ya estás cuerpo a cuerpo.");
+ if(p.ap<1)return this.toast("Necesitas 1 AP.");
+ p.ap-=1;q.dist-=1;c.defStreak=0;
+ c.log.push(`🏃 Avanzas hacia Zenit: ${q.dist===0?"cuerpo a cuerpo":`${q.dist} paso${q.dist===1?"":"s"}`}.`);
+ this.afterAction();
+};
+/* 3) turno enemigo: su daño depende de la distancia; después retrocede */
+const _et=G.endTurn;
+G.endTurn=function(){
+ const c=this.state.combat,p=this.state.player,q=c&&c.enemies.find(x=>isZ(x)&&x.hp>0);
+ if(!q)return _et.apply(this,arguments);
+ init(q);const r0=c.round,ph=q.ph||1;let orig=q.damage,m=hisMul(q.dist),scaled=null;
+ if(Math.abs(m-1)>.001){scaled=orig.map(x=>Math.max(1,Math.round(x*m)));q.damage=scaled;c.log.push(`🎯 Zenit dispara a ${q.dist} paso${q.dist===1?"":"s"}: su daño ×${m.toFixed(2)}.`)}
+ let r;
+ try{r=_et.apply(this,arguments)}
+ finally{if(scaled){if(q.damage===scaled)q.damage=orig;else q.damage=q.damage.map((x,i)=>Math.max(1,Math.round(x*orig[i]/scaled[i])))}}
+ const c2=this.state.combat;
+ if(!c2||c2!==c||this.state.dead||p.hp<=0||!(q.hp>0))return r;
+ const back=ph===1?r0%2===0:ph===2;
+ if(back&&q.dist<3){q.dist++;c2.log.push(`🎯 Zenit retrocede y toma posición: ${q.dist} paso${q.dist===1?"":"s"}.`);try{this.render()}catch(e){}}
+ return r;
+};
+/* 4) Fusil del Faro: tiro de apertura */
+const _act=G.act;
+G.act=function(type){
+ const c=this.state.combat,p=this.state.player,t=(c&&p&&p.weapon===LOOT&&!c.faroOpened&&(type==="atk"||type==="attack"))?c.enemies[c.target]:null,h0=t?t.hp:0;
+ const r=_act.apply(this,arguments);
+ if(t&&t.hp>0&&t.hp<h0&&!c.faroOpened){
+  c.faroOpened=true;const ex=Math.min(Math.round((h0-t.hp)*.5),t.hp-1);
+  if(ex>0){t.hp-=ex;c.log.push(`🎯 Tiro de apertura del Fusil del Faro: +${ex} de daño.`)}
+ }
+ return r;
+};
+/* 5) panel */
+const _cv=G.combatView;
+G.combatView=function(){
+ let h=_cv.apply(this,arguments);const c=this.state.combat,p=this.state.player;if(!c)return h;
+ const q=c.enemies.find(x=>isZ(x)&&x.hp>0);if(!q)return h;init(q);
+ const ph=q.ph||1,r=c.round,d=q.dist;
+ const retreat=ph>=3?"Atrincherado: no retrocede":ph===2?"Retrocede tras cada turno":`Retrocede tras los turnos pares (${r%2===0?"este":"próximo: "+(r+1)}${r%2===0?"":""})`;
+ const trench=ph>=3?` · a 2+ pasos recibe −40%`:"";
+ const track=[3,2,1,0].map(i=>i===d?"🎯":"·").join(" ");
+ const bar=`<div class="it" style="border-left:3px solid #d8c35a"><b>🎯 DISTANCIA ${d}/3 · ${track}</b><div style="font-size:10px;opacity:.8;margin-top:2px">Su daño ×${hisMul(d).toFixed(2)} · tu daño ×${myMul(d).toFixed(2)}${trench} · ${retreat} · Granada: no depende de la distancia</div><div style="margin-top:4px"><button class="action" ${p.ap>=1&&d>0?"":"disabled"} onclick="Game.zenitAdvance()">🏃 Acercarte · 1 AP</button></div></div>`;
+ return h.indexOf('<div class="intents">')>=0?h.replace('<div class="intents">','<div class="intents">'+bar):h;
+};
+})();
+
+/* ===== FASE 2 · JEFE 6 · GENERAL VANCE · «Cadena de Mando» =====
+   Mecánica propia: su ejército.
+   · Empieza con 2 soldados de escolta. Mientras quede al menos uno, Vance se cubre tras ellos y recibe un 40 % menos de daño (FASE III: solo −20 %).
+   · Si pierde soldados pide refuerzos por radio: llega 1 soldado nuevo 3 turnos después de la última baja (FASE II: 2 turnos). Máx. 3 oleadas de refuerzo; en FASE III ya no llegan más.
+   · Cuando cae el último soldado de la escolta, Vance entra en pánico y pierde su siguiente turno (una vez por fase).
+   · FASE III · «Sin nada que perder»: con la escolta caída, su daño sube un 20 %.
+   · Una granada ignora la cobertura (y alcanza a los soldados).
+   Botín único: Fusil de Mando (arma épica; la primera baja de cada combate te devuelve 1 AP).
+   Todo el estado vive en los propios enemigos (q.vs, e.escort): las partidas antiguas y los guardados a mitad de combate siguen cargando. */
+(function(){
+const G=Game,BID="b5",LOOT="fusil_mando",MAXW=3;
+DB.items[LOOT]={name:"Fusil de Mando",type:"weapon",rarity:"epic",dmg:[31,46],acc:92,crit:14,pen:5,ap:3,price:800,art:"rifle",col:"#9aa86a",base:LOOT,desc:"El fusil reglamentario del General Vance. La primera baja de cada combate te devuelve 1 AP."};
+const b5=(DB.bosses||[]).find(b=>b.id===BID);if(b5)b5.loot=LOOT;
+const isV=e=>!!(e&&e.boss&&e.id===BID);
+const escort=c=>c.enemies.filter(e=>e.escort&&e.hp>0);
+const init=q=>{if(!q.vs)q.vs={wave:0,last:-9,seeded:false,pan:{}}};
+function soldier(c,q,txt){
+ const t=DB.enemies.find(x=>x.id==="e1")||DB.enemies[0];
+ const hp=Math.max(22,Math.round(q.maxHp*.09));
+ const z={...t,name:"Soldado de Vance",hp,maxHp:hp,damage:q.damage.map(x=>Math.max(3,Math.round(x*.35))),armor:4,boss:false,stunned:false,arch:"pack",intent:{t:"strike"},xp:1,scrap:[0,0],escort:true};
+ delete z.parts;c.enemies.push(z);if(txt)c.log.push(txt);return z;
+}
+/* 0) formación inicial */
+function seed(c){
+ const q=c.enemies.find(isV);if(!q||q.hp<=0)return;init(q);if(q.vs.seeded)return;q.vs.seeded=true;
+ soldier(c,q);soldier(c,q);c.log.push("🎖 Vance ordena formar: dos soldados le cubren.");
+}
+const _bgn=G.beginCombat;
+G.beginCombat=function(){const r=_bgn.apply(this,arguments);try{const c=this.state.combat;if(c)seed(c)}catch(e){console.error("vance",e)}return r};
+/* 1) cobertura: tus golpes pasan por la escolta */
+const _ah=G.aegisHit;
+G.aegisHit=function(c,e,d,w,kind){
+ if(_ah)d=_ah.apply(this,arguments);
+ if(!isV(e)||!(d>0))return d;init(e);seed(c);
+ const n=escort(c).length;if(!n)return d;
+ const k=(e.ph||1)>=3?.8:.6;
+ c.log.push(`🎖 La escolta cubre a Vance (${n} soldado${n===1?"":"s"}): daño ×${k}.`);
+ return Math.max(1,Math.round(d*k));
+};
+/* 2) refuerzos y pánico (una vez por ronda, tras el turno enemigo) */
+function tick(c){
+ const q=c.enemies.find(isV);if(!q)return;init(q);
+ if(q.hp<=0){escort(c).forEach(e=>{e.hp=0});return}
+ if(c._vR===c.round)return;c._vR=c.round;
+ const ph=q.ph||1,n=escort(c).length,v=q.vs;
+ if(n>0){v.had=true}
+ else if(v.had){ /* acaba de caer el último de la escolta */
+  v.had=false;v.last=c.round;
+  if(!v.pan[ph]){v.pan[ph]=true;q.stunned=true;c.log.push("😨 ¡La escolta ha caído! Vance entra en pánico y perderá su siguiente turno.")}
+ }
+ if(n<2&&ph<3&&v.wave<MAXW){
+  if(v.last<-5)v.last=c.round;
+  const wait=ph===2?2:3;
+  if(c.round-v.last>=wait){v.wave++;v.last=c.round;soldier(c,q,`📻 Vance pide refuerzos por radio: llega un soldado (oleada ${v.wave}/${MAXW}).`);v.had=true}
+ }
+ if(n<2&&n>0&&v.last<c.round-0&&v.last<-5)v.last=c.round;
+}
+const _bc=G.bossCheck;
+G.bossCheck=function(c){const r=_bc.apply(this,arguments);try{if(c)tick(c)}catch(e){console.error("vance",e)}return r};
+/* registrar la baja de un soldado: la espera de refuerzos cuenta desde ahí */
+const _act0=G.act;
+/* 3) FASE III: sin escolta, su daño sube */
+const _et=G.endTurn;
+G.endTurn=function(){
+ const c=this.state.combat,q=c&&c.enemies.find(x=>isV(x)&&x.hp>0);
+ if(!q)return _et.apply(this,arguments);
+ init(q);const orig=q.damage;let sc=null;
+ if((q.ph||1)>=3&&!escort(c).length){sc=orig.map(x=>Math.max(1,Math.round(x*1.2)));q.damage=sc;c.log.push("🎖 Sin nada que perder: Vance golpea ×1,2.")}
+ try{return _et.apply(this,arguments)}
+ finally{if(sc){if(q.damage===sc)q.damage=orig;else q.damage=q.damage.map((x,i)=>Math.max(1,Math.round(x*orig[i]/sc[i])))}}
+};
+/* 4) Fusil de Mando: la primera baja devuelve 1 AP; y las bajas de la escolta aceleran la radio */
+const _act=G.act;
+G.act=function(type){
+ const c=this.state.combat,p=this.state.player,t=c?c.enemies[c.target]:null,h0=t?t.hp:0,esc=t&&t.escort;
+ const r=_act.apply(this,arguments);
+ if(t&&h0>0&&t.hp<=0){
+  const q=c.enemies.find(isV);
+  if(esc&&q&&q.vs&&q.vs.last<c.round)q.vs.last=c.round;
+  if(p&&p.weapon===LOOT&&!c.mandoAP&&(type==="atk"||type==="attack")){c.mandoAP=true;p.ap=Math.min(p.maxAp,p.ap+1);c.log.push("🎖 Fusil de Mando: la primera baja te devuelve 1 AP.")}
+ }
+ return r;
+};
+/* 5) panel */
+const _cv=G.combatView;
+G.combatView=function(){
+ let h=_cv.apply(this,arguments);const c=this.state.combat;if(!c)return h;
+ const q=c.enemies.find(x=>isV(x)&&x.hp>0);if(!q)return h;init(q);
+ const n=escort(c).length,ph=q.ph||1,v=q.vs,k=ph>=3?"−20%":"−40%";
+ const rf=ph>=3?"sin más refuerzos":v.wave>=MAXW?"sin refuerzos que llegar":`refuerzos: ${v.wave}/${MAXW}`;
+ const txt=n?`🎖 ESCOLTA · ${n} soldado${n===1?"":"s"} · Vance recibe ${k} · ${rf}`:`🎖 SIN ESCOLTA · Vance expuesto${ph>=3?" · golpea ×1,2":""} · ${rf}`;
+ const bar=`<div class="it" style="border-left:3px solid #9aa86a"><b>${txt}</b><div style="font-size:10px;opacity:.8;margin-top:2px">Elimina a la escolta para exponerlo · una granada ignora la cobertura</div></div>`;
+ return h.indexOf('<div class="intents">')>=0?h.replace('<div class="intents">','<div class="intents">'+bar):h;
+};
+})();
+
+</script>
+
+<script>
+/* ===== FASE 2 · JEFE 7 · PROFETA DE LA FISIÓN · «Reactor Inestable» =====
+   Mecánica propia: calor radiactivo (0-100) que sube cada turno.
+   · El calor sube +10 por turno (FASE I), +15 (FASE II), +20 (FASE III).
+   · A 100 anuncia «Fisión Inminente»: el próximo turno explota (daño masivo al jugador y a sí mismo, −30% vida máxima temporal).
+   · Puede ventear el reactor: baja el calor −30 pero te irradia +15 rads y cura un 8 % de su vida.
+   · Cada 10 puntos de calor: +2 % de daño suyo y −2 % de precisión tuya (máx. +40 % / −40 %).
+   · Granada o aturdirlo interrumpe la fisión: calor a 0 y queda aturdido 1 turno.
+   Botín único: Núcleo de Fisión (arma de energía épica; cada golpe tiene un 20 % de chance de irradiar al objetivo +5 rads/turno durante 3 turnos). */
+(function(){
+const G=Game,BID="b6",LOOT="core_fission",HEAT=[0,10,15,20];
+DB.items[LOOT]={name:"Núcleo de Fisión",type:"weapon",rarity:"epic",dmg:[36,52],acc:88,crit:16,pen:8,ap:3,price:860,art:"energy",col:"#ff6a6a",base:LOOT,desc:"Un núcleo de reactor inestable. Cada impacto tiene un 20 % de chance de irradiar al objetivo con +5 rads por turno durante 3 turnos."};
+const b6=(DB.bosses||[]).find(b=>b.id===BID);if(b6)b6.loot=LOOT;
+const isP=e=>!!(e&&e.boss&&e.id===BID);
+/* la onda expansiva golpea TODO el cuerpo (el motor de combate solo daña una parte por golpe) */
+function blast(c,p,frac){const b=c.body;if(!b){const d=Math.round(p.maxHp*frac);p.hp=Math.max(0,p.hp-d);return d}
+ let tot=0;for(const k in b){const x=b[k],dd=Math.min(Math.round(x.max*frac),x.hp);x.hp-=dd;tot+=dd;if(x.hp<=0)x.broken=true}
+ p.injuries||={legs:0,arms:0};if(b.legL&&b.legR&&(b.legL.hp<=0||b.legR.hp<=0))p.injuries.legs=1;if(b.armL&&b.armR&&(b.armL.hp<=0||b.armR.hp<=0))p.injuries.arms=1;return tot}
+const init=q=>{if(typeof q.heat!=="number")q.heat=0;if(q.fission==null)q.fission=0};
+/* calor radiactivo: daño y precisión */
+const _ah=G.aegisHit;
+G.aegisHit=function(c,e,d,w,kind){
+if(_ah)d=_ah.apply(this,arguments);
+if(!isP(e)||!(d>0))return d;init(e);
+const pen=Math.round(Math.min(40,e.heat*.4));if(pen>0)c.log.push(`☢ Calor radiactivo ${e.heat}/100: tu daño −${pen}% y el suyo +${pen}%.`);
+return Math.max(1,Math.round(d*(1-pen/100)));
+};
+/* ventear el reactor: 2 AP */
+G.ventFission=function(){
+const c=this.state.combat,p=this.state.player,q=c&&c.enemies.find(x=>isP(x)&&x.hp>0);if(!q||!c)return;init(q);
+if(p.ap<2)return this.toast("Necesitas 2 AP.");
+const h0=q.heat;if(h0<=0)return this.toast("El reactor ya está frío.");
+p.ap-=2;q.heat=Math.max(0,q.heat-30);p.rad=Math.min(100,(p.rad||0)+15);q.hp=Math.min(q.maxHp,q.hp+Math.round(q.maxHp*.08));q.fission=0;
+c.log.push(`☢ ${q.name} vetea su reactor: calor ${h0} → ${q.heat}, te irradia +15 rads y se cura un 8 %.`);
+c.defStreak=0;this.bossCheck(c);this.afterAction();
+};
+/* granada o aturdimiento interrumpe la fisión */
+const _gr=G.grenade;
+G.grenade=function(){
+const c=this.state.combat,p=this.state.player,q=c&&c.enemies.find(x=>isP(x)&&x.hp>0);
+if(q){init(q);if(q.fission>0&&p.ap>=3&&(p.inv.grenade||0)>0){q.fission=0;q.heat=0;q.stunned=true;c.log.push("💥 La granada interrumpe la fisión: calor a 0 y queda aturdido.")}}
+return _gr.apply(this,arguments);
+};
+/* cada ronda: subir calor, anuncios y fisión inminente */
+const _et=G.endTurn;
+G.endTurn=function(){
+const c=this.state.combat,p=this.state.player,q=c&&c.enemies.find(x=>isP(x)&&x.hp>0);
+if(!q)return _et.apply(this,arguments);
+init(q);const armed=q.fission===1;let orig=q.damage,scaled=null;
+if(q.heat>=20){const f=1+q.heat*.004;scaled=orig.map(x=>Math.max(1,Math.round(x*f)));q.damage=scaled;c.log.push(`☢ Reactor a ${q.heat}/100: su daño ×${f.toFixed(2)}.`)}
+let r;
+try{r=_et.apply(this,arguments)}finally{if(scaled){if(q.damage===scaled)q.damage=orig;else q.damage=q.damage.map((x,i)=>Math.max(1,Math.round(x*orig[i]/scaled[i])))}}
+const c2=this.state.combat;if(!c2||c2!==c||this.state.dead||p.hp<=0||!(q.hp>0))return r;
+const ph=q.ph||1,g=HEAT[ph]||10;if(!armed)q.heat=Math.min(100,q.heat+g);
+if(!armed&&q.heat>=100&&q.fission===0){q.fission=1;c.log.push("☢ ¡FISIÓN INMINENTE! El próximo turno el reactor explota: golpe masivo y −30 % de su vida máxima temporal.")}
+if(armed&&q.fission===1){const d=blast(c2,p,.6),self=Math.min(Math.round(q.maxHp*.15),Math.max(0,q.hp-1));q.hp-=self;q.fission=0;q.heat=0;c.log.push(`☢ EXPLOSIÓN DE FISIÓN: recibes ${d} de daño repartido por todo el cuerpo y el Profeta sufre ${self}. Calor a 0.`)}
+if(p.hp<=0)return this.death();
+try{this.render()}catch(e){}
+return r;
+};
+/* Núcleo de Fisión: 20 % de chance de irradiar +5 rads/turno durante 3 turnos */
+const _act=G.act;
+G.act=function(type){
+const c=this.state.combat,p=this.state.player,t=(c&&p&&p.weapon===LOOT&&(type==="atk"||type==="attack"))?c.enemies[c.target]:null,h0=t?t.hp:0;
+const r=_act.apply(this,arguments);
+if(t&&t.hp>0&&t.hp<h0&&!t.phantom&&Math.random()<.2){t.tox={t:3,d:5};c.log.push("☢ El Núcleo de Fisión irradia al objetivo: +5 rads por turno durante 3 turnos.")}
+return r;
+};
+/* panel */
+const _cv=G.combatView;
+G.combatView=function(){
+let h=_cv.apply(this,arguments);const c=this.state.combat,p=this.state.player;if(!c)return h;
+const q=c.enemies.find(x=>isP(x)&&x.hp>0);if(!q)return h;init(q);
+const ph=q.ph||1,hv=Math.round(q.heat),pen=Math.round(Math.min(40,hv*.4));
+const st=q.fission===1?"FISIÓN INMINENTE · explotará el próximo turno":hv>=80?"Crítico · explosión cercana":hv>=50?"Inestable":hv>=20?"Caliente":"Estable";
+const bar=`<div class="it" style="border-left:3px solid #ff6a6a"><b>☢ REACTOR · calor ${hv}/100 · ${st}</b><div style="height:6px;background:#1a0a0a;margin-top:4px"><div style="height:6px;width:${hv}%;background:linear-gradient(90deg,#ffb347,#ff6a6a)"></div></div><div style="font-size:10px;opacity:.8;margin-top:3px">Su daño ×${(1+hv*.004).toFixed(2)} · tu daño −${pen}% · sube +${HEAT[ph]} por turno · a 100: fisión inminente</div><div style="margin-top:4px"><button class="action" ${p.ap>=2&&hv>0?"":"disabled"} onclick="Game.ventFission()">💨 Ventear reactor · 2 AP (−30 calor, +15 rads)</button></div></div>`;
+return h.indexOf('<div class="intents">')>=0?h.replace('<div class="intents">','<div class="intents">'+bar):h};
+})();
+
+/* ===== FASE 2 · JEFE 8 · QUIMERA ALFA ESPECIMEN-0 · «Frenesí Genético» =====
+   Mecánica propia: cambia de FORMA cada 3 turnos, y cada forma cambia cómo pelea y cómo la hieres.
+   · BESTIA: forma base (daño ×1).
+   · TÓXICA: daño ×1,1 y deja un charco venenoso 2 turnos: −3 PV y +4 rads al final de cada turno mientras dure.
+   · FRENÉTICA: daño ×1,5, pero recibe un 25 % más de daño.
+   · FASE I alterna Bestia ↔ Tóxica; FASE II recorre las tres; en FASE III queda fija en Frenética.
+   · Granada: la quema y la devuelve a Bestia (la próxima mutación tarda 3 turnos). En FASE III no hace efecto.
+   · Al morir, su última mutación estalla (10 % de cada parte de tu cuerpo).
+   Botín único: Garra de Quimera (arma épica; cada impacto tiene un 25 % de chance de causar sangrado: −3 PV/turno durante 3 turnos).
+   Todo el estado vive en el propio enemigo (q.mut, q.mutTurn, q.pool): las partidas antiguas y los guardados a mitad de combate siguen cargando. */
+(function(){
+const G=Game,BID="b7",LOOT="claw_chimera";
+DB.items[LOOT]={name:"Garra de Quimera",type:"weapon",rarity:"epic",dmg:[33,49],acc:91,crit:15,pen:5,ap:2,price:840,art:"knife",col:"#8fbf3a",base:LOOT,desc:"Garra mutada de la Quimera Alfa. Cada impacto tiene un 25 % de chance de causar sangrado: −3 PV por turno durante 3 turnos."};
+const b7=(DB.bosses||[]).find(b=>b.id===BID);if(b7)b7.loot=LOOT;
+const isQ=e=>!!(e&&e.boss&&e.id===BID);
+const FORM=["Bestia","Tóxica","Frenética"],DMG=[1,1.1,1.5];
+const init=q=>{if(typeof q.mut!=="number"||q.mut>2)q.mut=0;if(q.mutTurn==null)q.mutTurn=0;if(q.pool==null)q.pool=0};
+const allowed=ph=>ph>=3?[2]:ph===2?[0,1,2]:[0,1];
+function blast(c,p,frac){const b=c.body;if(!b){const d=Math.round(p.maxHp*frac);p.hp=Math.max(0,p.hp-d);return d}
+ let tot=0;for(const k in b){const x=b[k],dd=Math.min(Math.round(x.max*frac),x.hp);x.hp-=dd;tot+=dd;if(x.hp<=0)x.broken=true}return tot}
+/* en forma frenética recibe más daño */
+const _ah=G.aegisHit;
+G.aegisHit=function(c,e,d,w,kind){
+ if(_ah)d=_ah.apply(this,arguments);
+ if(!isQ(e)||!(d>0))return d;init(e);
+ if(e.mut===2){c.log.push("🧬 Forma frenética: sus defensas caen, recibe +25 % de daño.");return Math.round(d*1.25)}
+ return d;
+};
+/* turno enemigo: daño según forma, charco y mutación */
+const _et=G.endTurn;
+G.endTurn=function(){
+ const c=this.state.combat,p=this.state.player,q=c&&c.enemies.find(x=>isQ(x)&&x.hp>0);
+ if(!q)return _et.apply(this,arguments);
+ init(q);const ph=q.ph||1;
+ if(ph>=3&&q.mut!==2){q.mut=2;q.mutTurn=c.round;c.log.push("🧬 La Quimera pierde el control: queda fija en forma Frenética.")}
+ const f=DMG[q.mut],orig=q.damage;let scaled=null;
+ if(f!==1){scaled=orig.map(x=>Math.max(1,Math.round(x*f)));q.damage=scaled;c.log.push(`🧬 Forma ${FORM[q.mut].toLowerCase()}: su daño ×${f}.`)}
+ let r;
+ try{r=_et.apply(this,arguments)}finally{if(scaled){if(q.damage===scaled)q.damage=orig;else q.damage=q.damage.map((x,i)=>Math.max(1,Math.round(x*orig[i]/scaled[i])))}}
+ const c2=this.state.combat;if(!c2||c2!==c||this.state.dead||p.hp<=0||!(q.hp>0))return r;
+ /* charco: dura 2 turnos desde que lo deja */
+ if(q.pool>0){q.pool--;p.hp=Math.max(0,p.hp-3);p.rad=Math.min(100,(p.rad||0)+4);c2.log.push("🧬 El charco tóxico te quema: −3 PV y +4 rads.")}
+ if(q.mut===1&&q.pool<=0){q.pool=2;c2.log.push("🧬 La Quimera deja un charco tóxico: te dañará 2 turnos.")}
+ /* mutación cada 3 turnos */
+ if(c2.round-q.mutTurn>=3&&ph<3){const al=allowed(ph),i=al.indexOf(q.mut),nm=al[(i+1)%al.length];q.mut=nm;q.mutTurn=c2.round;c2.log.push(`🧬 ${q.name} muta: forma ${FORM[nm].toLowerCase()}.`)}
+ if(p.hp<=0)return this.death();
+ try{this.render()}catch(e){}
+ return r;
+};
+/* granada: la devuelve a Bestia */
+const _gr=G.grenade;
+G.grenade=function(){
+ const c=this.state.combat,p=this.state.player,q=c&&c.enemies.find(x=>isQ(x)&&x.hp>0);
+ if(q&&(init(q),1)&&p.ap>=3&&(p.inv.grenade||0)>0){
+  if((q.ph||1)>=3)c.log.push("🧬 Está en pleno frenesí: la granada no puede cambiar su forma.");
+  else if(q.mut>0){q.mut=0;q.pool=0;q.mutTurn=c.round;c.log.push("💥 La granada quema la mutación de la Quimera: vuelve a su forma base.")}
+ }
+ return _gr.apply(this,arguments);
+};
+/* al morir su última mutación estalla */
+const _vc=G.victory;
+G.victory=function(){
+ try{const c=this.state.combat,p=this.state.player,q=c&&c.enemies.find(isQ);
+  if(q&&q.hp<=0&&!q.boom){q.boom=true;const d=blast(c,p,.1);c.log.push(`🧬 La última mutación de la Quimera estalla: ${d} de daño repartido por tu cuerpo.`)}}catch(e){console.error("quimera",e)}
+ return _vc.apply(this,arguments);
+};
+/* Garra de Quimera: 25 % sangrado */
+const _act=G.act;
+G.act=function(type){
+ const c=this.state.combat,p=this.state.player,t=(c&&p&&p.weapon===LOOT&&(type==="atk"||type==="attack"))?c.enemies[c.target]:null,h0=t?t.hp:0;
+ const r=_act.apply(this,arguments);
+ if(t&&t.hp>0&&t.hp<h0&&!t.phantom&&Math.random()<.25){t.tox={t:3,d:3};c.log.push("🧬 La Garra de Quimera causa sangrado: −3 PV por turno durante 3 turnos.")}
+ return r;
+};
+/* panel */
+const _cv=G.combatView;
+G.combatView=function(){
+ let h=_cv.apply(this,arguments);const c=this.state.combat;if(!c)return h;
+ const q=c.enemies.find(x=>isQ(x)&&x.hp>0);if(!q)return h;init(q);
+ const ph=q.ph||1,left=Math.max(0,3-(c.round-q.mutTurn)),al=allowed(ph),nx=ph>=3?null:FORM[al[(al.indexOf(q.mut)+1)%al.length]];
+ const eff=["daño ×1","daño ×1,1 · charco venenoso","daño ×1,5 · recibe +25 %"][q.mut];
+ const bar=`<div class="it" style="border-left:3px solid #8fbf3a"><b>🧬 FORMA: ${FORM[q.mut].toUpperCase()}</b> · ${eff}<div style="font-size:10px;opacity:.8;margin-top:2px">${nx?`Muta a ${nx.toLowerCase()} en ${left} turno${left===1?"":"s"}`:"Frenesí permanente"}${q.pool>0?` · charco activo (${q.pool})`:""} · una granada la devuelve a Bestia</div></div>`;
+ return h.indexOf('<div class="intents">')>=0?h.replace('<div class="intents">','<div class="intents">'+bar):h};
+})();
+
+/* ===== FASE 2 · JEFE 9 · TIRANO KRULL · «El Clan» =====
+   Mecánica propia: llama a su clan y los soldados lo protegen.
+   · Empieza con 2 guerreros del clan. Mientras haya al menos uno, Krull recibe −50 % de daño.
+   · Cada 3 turnos llama a refuerzos: llega 1 guerrero nuevo (máx. 4 oleadas).
+   · Cuando cae el último guerrero, Krull entra en «furia»: daño ×1.5 pero recibe +30 % de daño.
+   · Granada alcanza a los guerreros y a Krull por igual.
+   Botín unique: Hacha de Krull (arma épica; cada golpe tiene un 20 % de chance de aturdir al objetivo 1 turno). */
+(function(){
+const G=Game,BID="b8",LOOT="hacha_krull",MAXW=4;
+DB.items[LOOT]={name:"Hacha de Krull",type:"weapon",rarity:"epic",dmg:[38,56],acc:84,crit:10,pen:4,ap:3,price:880,art:"axe",col:"#a85a3a",base:LOOT,desc:"Hacha de doble filo del Tirano Krull. Cada golpe tiene un 20 % de chance de aturdir al objetivo 1 turno."};
+const b8=(DB.bosses||[]).find(b=>b.id===BID);if(b8)b8.loot=LOOT;
+const isK=e=>!!(e&&e.boss&&e.id===BID);
+const clan=c=>c.enemies.filter(e=>e.krull&&e.hp>0);
+/* furia: mientras no quede nadie del clan (tras haberlo tenido) */
+const fury=(c,q)=>!!(q&&q.kr&&q.kr.seeded&&!clan(c).length);
+const init=q=>{if(!q.kr)q.kr={wave:0,last:-9,seeded:false,pan:{}}};
+function warrior(c,q,txt){
+const t=DB.enemies.find(x=>x.id==="e5")||DB.enemies[0];
+const hp=Math.max(20,Math.round(q.maxHp*.08));
+const z={...t,name:"Guerrero de Krull",hp,maxHp:hp,damage:q.damage.map(x=>Math.max(3,Math.round(x*.4))),armor:5,boss:false,stunned:false,arch:"pack",intent:{t:"strike"},xp:1,scrap:[0,0],krull:true};
+delete z.parts;c.enemies.push(z);if(txt)c.log.push(txt);return z;
+}
+function seed(c){
+const q=c.enemies.find(isK);if(!q||q.hp<=0)return;init(q);if(q.kr.seeded)return;q.kr.seeded=true;
+warrior(c,q);warrior(c,q);c.log.push("🏹 Krull grita: «¡El clan me protege!»");
+}
+const _bgn=G.beginCombat;
+G.beginCombat=function(){const r=_bgn.apply(this,arguments);try{const c=this.state.combat;if(c)seed(c)}catch(e){console.error("krull",e)}return r};
+/* protección del clan */
+const _ah=G.aegisHit;
+G.aegisHit=function(c,e,d,w,kind){
+if(_ah)d=_ah.apply(this,arguments);
+if(!isK(e)||!(d>0))return d;init(e);seed(c);
+const n=clan(c).length;if(!n){c.log.push("🏹 Krull en furia: sin el clan recibe +30 % de daño.");return Math.round(d*1.3)}
+c.log.push(`🏹 El clan cubre a Krull (${n} guerrero${n===1?"":"s"}): −50 % de daño.`);
+return Math.max(1,Math.round(d*.5));
+};
+/* refuerzos y furia */
+function tick(c){
+const q=c.enemies.find(isK);if(!q)return;init(q);
+if(q.hp<=0){clan(c).forEach(e=>{e.hp=0});return}
+if(c._kR===c.round)return;c._kR=c.round;
+const ph=q.ph||1,n=clan(c).length,v=q.kr;
+if(n>0){v.had=true}
+else if(v.had){v.had=false;v.last=c.round;if(!v.pan[ph]){v.pan[ph]=true;c.log.push("😡 ¡El clan ha caído! Krull entra en furia: daño ×1.5, recibe +30 % de daño.")}}
+if(n<2&&ph<3&&v.wave<MAXW){
+if(v.last<-5)v.last=c.round;
+const wait=3;
+if(c.round-v.last>=wait){v.wave++;v.last=c.round;warrior(c,q,`📯 Krull llama al clan: llega un guerrero (oleada ${v.wave}/${MAXW}).`);v.had=true}}
+}
+const _bc=G.bossCheck;
+G.bossCheck=function(c){const r=_bc.apply(this,arguments);try{if(c)tick(c)}catch(e){console.error("krull",e)}return r};
+/* daño de Krull en furia */
+const _et=G.endTurn;
+G.endTurn=function(){
+const c=this.state.combat,q=c&&c.enemies.find(x=>isK(x)&&x.hp>0);
+if(!q)return _et.apply(this,arguments);
+init(q);let orig=q.damage,sc=null;
+if(fury(c,q)){sc=orig.map(x=>Math.max(1,Math.round(x*1.5)));q.damage=sc;c.log.push("🏹 Furia del clan: Krull golpea ×1.5.")}
+try{return _et.apply(this,arguments)}finally{if(sc){if(q.damage===sc)q.damage=orig;else q.damage=q.damage.map((x,i)=>Math.max(1,Math.round(x*orig[i]/sc[i])))}}
+};
+/* granada: la metralla alcanza a todo el clan con el mismo daño que recibe el objetivo */
+const _gr=G.grenade;
+G.grenade=function(){
+const c=this.state.combat,p=this.state.player,has=c&&c.enemies.some(e=>isK(e)&&e.hp>0);
+if(!has)return _gr.apply(this,arguments);
+const t=c.enemies[c.target],h0=t?t.hp:0,g0=p.inv.grenade||0,list=clan(c).filter(e=>e!==t);
+const r=_gr.apply(this,arguments);
+const loss=t?h0-t.hp:0;
+if(this.state.combat===c&&(p.inv.grenade||0)<g0&&loss>0&&list.length){list.forEach(e=>{e.hp=Math.max(0,e.hp-loss)});c.log.push(`💥 La metralla alcanza al clan: ${loss} de daño a cada guerrero.`)}
+return r;
+};
+/* Hacha de Krull: 20 % aturdir */
+const _act=G.act;
+G.act=function(type){
+const c=this.state.combat,p=this.state.player,t=(c&&p&&p.weapon===LOOT&&(type==="atk"||type==="attack"))?c.enemies[c.target]:null,h0=t?t.hp:0;
+const r=_act.apply(this,arguments);
+if(t&&t.hp>0&&t.hp<h0&&!t.phantom&&Math.random()<.2){t.stunned=true;c.log.push("🏹 La Hacha de Krull aturde al objetivo 1 turno.")}
+return r;
+};
+/* panel */
+const _cv=G.combatView;
+G.combatView=function(){
+let h=_cv.apply(this,arguments);const c=this.state.combat;if(!c)return h;
+const q=c.enemies.find(x=>isK(x)&&x.hp>0);if(!q)return h;init(q);
+const n=clan(c).length,ph=q.ph||1,v=q.kr;
+const rf=ph>=3?"sin más refuerzos":v.wave>=MAXW?"sin refuerzos que llegar":`refuerzos: ${v.wave}/${MAXW}`;
+const txt=n?`🏹 CLAN · ${n} guerrero${n===1?"":"s"} · Krull recibe −50 % de daño · ${rf}`:`🏹 SIN CLAN · Krull en furia${ph>=3?" · recibe +30 % de daño":""} · ${rf}`;
+const bar=`<div class="it" style="border-left:3px solid #a85a3a"><b>${txt}</b><div style="font-size:10px;opacity:.8;margin-top:2px">Elimina al clan para exponerlo · la granada alcanza a todos</div></div>`;
+return h.indexOf('<div class="intents">')>=0?h.replace('<div class="intents">','<div class="intents">'+bar):h};
+})();
+
+/* ===== FASE 2 · JEFE 10 · BEHEMOTH DE AZUFRE · «Géiseres» =====
+   Mecánica propia: géiseres de azufre que brotan en el campo de batalla.
+   · Cada 2 turnos brota un géiser (máx. 3 activos) y dura 3 turnos.
+   · Cada géiser activo te intoxica al final del turno: −3 PV y +4 rads.
+   · El Behemoth recibe −40 % de daño mientras haya al menos un géiser activo.
+   · Taponar un géiser cuesta 1 AP (botón del panel). Una granada los destruye todos.
+   · FASE III: brota un géiser cada turno, su daño ×1,2 y en los turnos pares lanza «Erupción»: 15 % de cada parte de tu cuerpo y +15 rads.
+   Botín único: Placa de Azufre (armadura épica: gran resistencia a la radiación; regenera un 2 % de tu vida máxima por turno en combate; reduce un 25 % la Erupción).
+   Todo el estado vive en el propio enemigo (q.geo): las partidas antiguas y los guardados a mitad de combate siguen cargando. */
+(function(){
+const G=Game,BID="b9",LOOT="placa_azufre",MAXGEYS=3,LIFE=3;
+DB.items[LOOT]={name:"Placa de Azufre",type:"armor",rarity:"epic",def:14,rad:45,wt:3,price:760,look:"plate",col:"#d8962a",base:LOOT,desc:"Placa forjada en los géiseres del Behemoth. Gran resistencia a la radiación, regenera un 2 % de tu vida máxima por turno en combate y reduce un 25 % la Erupción."};
+const b9=(DB.bosses||[]).find(b=>b.id===BID);if(b9)b9.loot=LOOT;
+const isB=e=>!!(e&&e.boss&&e.id===BID);
+const online=()=>!!(G.MP&&G.MP.role);
+const init=q=>{if(!q.geo)q.geo={geysers:[],last:0}};
+function blast(c,p,frac){const b=c.body;if(!b){const d=Math.round(p.maxHp*frac);p.hp=Math.max(0,p.hp-d);return d}
+ let tot=0;for(const k in b){const x=b[k],dd=Math.min(Math.round(x.max*frac),x.hp);x.hp-=dd;tot+=dd;if(x.hp<=0)x.broken=true}return tot}
+/* turno enemigo */
+const _et=G.endTurn;
+G.endTurn=function(){
+ const c=this.state.combat,p=this.state.player,q=c&&c.enemies.find(x=>isB(x)&&x.hp>0);
+ if(!q)return _et.apply(this,arguments);
+ init(q);const ph=q.ph||1;
+ let orig=q.damage,sc=null;
+ if(ph>=3){sc=orig.map(x=>Math.max(1,Math.round(x*1.2)));q.damage=sc;c.log.push("🌋 El Behemoth hierve: su daño ×1.2.")}
+ let r;
+ try{r=_et.apply(this,arguments)}finally{if(sc){if(q.damage===sc)q.damage=orig;else q.damage=q.damage.map((x,i)=>Math.max(1,Math.round(x*orig[i]/sc[i])))}}
+ const c2=this.state.combat;if(!c2||c2!==c||this.state.dead||p.hp<=0||!(q.hp>0))return r;
+ const g=q.geo;
+ /* los géiseres caducan */
+ const n0=g.geysers.length;g.geysers=g.geysers.filter(x=>x.t>c2.round);
+ if(g.geysers.length<n0)c2.log.push("🌋 Un géiser se apaga.");
+ /* brota uno nuevo */
+ if(c2.round-g.last>=(ph>=3?1:2)){
+  while(g.geysers.length>=MAXGEYS)g.geysers.shift();
+  g.geysers.push({t:c2.round+LIFE});g.last=c2.round;
+  c2.log.push("🌋 Un géiser de azufre brota del suelo.")}
+ /* vapores */
+ const n=g.geysers.length;
+ if(n>0){p.hp=Math.max(0,p.hp-3*n);p.rad=Math.min(100,(p.rad||0)+4*n);c2.log.push(`🌋 Los vapores de ${n} géiser${n===1?"":"es"} te intoxican: −${3*n} PV y +${4*n} rads.`)}
+ /* erupción (fase III, turnos pares) */
+ if(ph>=3&&c2.round%2===0&&p.hp>0){
+  const f=p.armor===LOOT?.15*.75:.15,d=blast(c2,p,f);p.rad=Math.min(100,(p.rad||0)+15);
+  c2.log.push(`🌋 ¡ERUPCIÓN! ${d} de daño repartido por tu cuerpo y +15 rads${p.armor===LOOT?" (la Placa de Azufre lo amortigua)":""}.`)}
+ if(p.armor===LOOT&&p.hp>0&&p.hp<p.maxHp){const h=Math.max(1,Math.round(p.maxHp*.02));p.hp=Math.min(p.maxHp,p.hp+h);c2.log.push(`🌋 La Placa de Azufre regenera +${h} vida.`)}
+ if(p.hp<=0)return this.death();
+ try{this.render()}catch(e){}
+ return r;
+};
+/* daño reducido si hay géiseres */
+const _ah=G.aegisHit;
+G.aegisHit=function(c,e,d,w,kind){
+ if(_ah)d=_ah.apply(this,arguments);
+ if(!isB(e)||!(d>0))return d;init(e);
+ if(e.geo.geysers.length>0){c.log.push("🌋 Los géiseres protegen al Behemoth: −40 % de daño.");return Math.max(1,Math.round(d*.6))}
+ return d;
+};
+/* taponar un géiser: 1 AP */
+G.plugGeyser=function(){
+ const c=this.state.combat,p=this.state.player,q=c&&c.enemies.find(x=>isB(x)&&x.hp>0);if(!q)return;init(q);
+ if(!q.geo.geysers.length)return this.toast("No hay géiseres activos.");
+ if(p.ap<1)return this.toast("Necesitas 1 AP.");
+ p.ap-=1;q.geo.geysers.shift();c.log.push("🌋 Tapones un géiser con escombros.");this.afterAction();
+};
+/* granada destruye géiseres */
+const _gr=G.grenade;
+G.grenade=function(){
+ const c=this.state.combat,p=this.state.player,q=c&&c.enemies.find(x=>isB(x)&&x.hp>0);
+ if(q&&(init(q),1)&&q.geo.geysers.length>0&&p.ap>=3&&(p.inv.grenade||0)>0){q.geo.geysers=[];c.log.push("💥 La granada destruye todos los géiseres activos.")}
+ return _gr.apply(this,arguments);
+};
+/* panel */
+const _cv=G.combatView;
+G.combatView=function(){
+ let h=_cv.apply(this,arguments);const c=this.state.combat,p=this.state.player;if(!c)return h;
+ const q=c.enemies.find(x=>isB(x)&&x.hp>0);if(!q)return h;init(q);
+ const ph=q.ph||1,n=q.geo.geysers.length;
+ const er=ph>=3?` · Erupción en los turnos pares (${c.round%2===0?"este turno":"el próximo"})`:"";
+ const btn=(n>0&&!online())?`<div style="margin-top:4px"><button class="action" ${p.ap>=1?"":"disabled"} onclick="Game.plugGeyser()">🌋 Taponar géiser · 1 AP</button></div>`:(n>0?`<div style="font-size:10px;opacity:.8;margin-top:3px">Usa una granada para destruir los géiseres.</div>`:"");
+ const bar=`<div class="it" style="border-left:3px solid #d8962a"><b>🌋 BEHEMOTH · géiseres: ${n}/${MAXGEYS}</b>${n?` · −40 % de daño al jefe · vapores: −${3*n} PV, +${4*n} rads por turno`:""}<div style="font-size:10px;opacity:.8;margin-top:2px">Brota uno cada ${ph>=3?"turno":"2 turnos"} y dura ${LIFE} turnos · la granada los destruye todos${er}</div>${btn}</div>`;
+ return h.indexOf('<div class="intents">')>=0?h.replace('<div class="intents">','<div class="intents">'+bar):h};
+})();
+
+/* ===== FASE 2 · JEFE 11 · LEVIATÁN MECÁNICO · «Sobrecarga» =====
+   Mecánica propia: escudo de energía que se recarga y sobrecarga.
+   · Escudo mecánico: absorbe todo el daño hasta que se rompe (30 % de su vida máxima).
+   · Cada 3 turnos lanza «Sobrecarga»: el escudo se recarga al 100 % y el siguiente ataque suyo hace ×2 de daño.
+   · FASE III: entra en «Modo Purga»: el escudo no se rompe, solo se reduce a la mitad cada golpe.
+   · Arma de energía y granadas dañan el escudo ×2.
+   · Si rompes el escudo, el Leviatán queda aturdido 1 turno y recibe +25 % de daño durante 2 turnos.
+   Botín único: Núcleo de Leviatán (arma de energía épica; cada golpe ignora el 50 % de la armadura del objetivo). */
+(function(){
+const G=Game,BID="b10",LOOT="core_leviathan";
+DB.items[LOOT]={name:"Núcleo de Leviatán",type:"weapon",rarity:"epic",dmg:[37,54],acc:89,crit:14,pen:10,ap:3,price:900,art:"energy",col:"#6aa8ff",base:LOOT,desc:"Núcleo de energía del Leviatán. Cada golpe ignora el 50 % de la armadura del objetivo."};
+const b10=(DB.bosses||[]).find(b=>b.id===BID);if(b10)b10.loot=LOOT;
+const isL=e=>!!(e&&e.boss&&e.id===BID);
+const init=q=>{if(q.shield==null){q.shield=Math.max(10,Math.round(q.maxHp*.3));q.shieldMax=q.shield;q.shieldRound=null;q.over=0}};
+/* escudo mecánico: absorbe todo hasta romperse; en Fase III cada golpe se lleva como mucho la mitad y no se rompe */
+const _ah=G.aegisHit;
+G.aegisHit=function(c,e,d,w,kind){
+if(_ah)d=_ah.apply(this,arguments);
+if(!isL(e)||!(d>0))return d;init(e);
+if(e.shield<=0){
+if(e.shieldRound!=null&&c.round<=e.shieldRound+2){d=Math.round(d*1.25);c.log.push("⚡ Sin escudo: el Leviatán está expuesto (+25 %).")}
+return d}
+const m=(w&&w.art==="energy")||kind==="grenade"?2:1,purge=e.hp<e.maxHp*.34||(e.ph||1)>=3;
+const cap=purge?Math.floor(e.shield/2):e.shield,abs=Math.min(d*m,cap);e.shield-=abs;
+if(abs>0)c.log.push(`🤖 Escudo mecánico absorbe ${Math.round(abs)}${m>1?` (×2 por ${kind==="grenade"?"granada":"energía"})`:""}: ${Math.round(e.shield)}/${e.shieldMax}.`);
+const rest=Math.max(0,Math.round(d-abs/m));
+if(e.shield<=0){e.shield=0;e.shieldRound=c.round;e.nextOver=c.round+3;e.stunned=true;c.log.push("💥 ¡ESCUDO ROTO! El Leviatán queda aturdido y recibe +25 % de daño durante 2 turnos.")}
+return rest;
+};
+/* compañeros y habilidades también chocan contra el escudo */
+G.levHit=function(c,e,d){return isL(e)?G.aegisHit.call(this,c,e,d,null,"other"):d};
+/* granadas: ×2 contra el escudo */
+const _gr=G.grenade;
+G.grenade=function(){
+const c=this.state.combat,p=this.state.player;if(!c)return _gr.apply(this,arguments);
+const e=c.enemies[c.target]||c.enemies[0];
+if(!isL(e))return _gr.apply(this,arguments);
+if(p.ap<3)return this.toast("Necesitas 3 AP.");if(!p.inv.grenade)return this.toast("No tienes granadas.");
+p.ap-=3;p.inv.grenade--;const d=48+p.stats.ING*2+(p.talents.tech||0)*10,rest=G.aegisHit.call(this,c,e,d,null,"grenade");
+e.hp=Math.max(0,e.hp-rest);c.log.push(`Granada: ${rest} daño al casco de ${e.name}.`);
+this.effect("explosion");this.bossCheck(c);this.afterAction();
+};
+/* Sobrecarga cada 3 turnos: recarga total y el siguiente ataque hace ×2 */
+const ATK=["strike","slam","shot","throw","flank","pulse","suppress","discharge"];
+const _et=G.endTurn;
+G.endTurn=function(){
+const c=this.state.combat,p=this.state.player,q=c&&c.enemies.find(x=>isL(x)&&x.hp>0);
+if(!q)return _et.apply(this,arguments);
+init(q);if(q.nextOver==null)q.nextOver=4;
+const attacks=!q.stunned&&ATK.includes(q.intent?.t||"strike"),dbl=q.over>0&&attacks;
+let f=(q.ph||1)>=3?.85:1;
+if(f<1)c.log.push("🤖 Modo Purga: el escudo ya no se puede romper.");
+if(dbl){f*=2;q.over=0;c.log.push("⚡ El Leviatán descarga: este ataque hace ×2 de daño.")}
+const orig=q.damage,sc=f!==1?orig.map(x=>Math.max(1,Math.round(x*f))):null;
+if(sc)q.damage=sc;
+let r;
+try{r=_et.apply(this,arguments)}finally{if(sc)q.damage=q.damage===sc?orig:q.damage.map(x=>Math.max(1,Math.round(x/f)))}
+if(this.state.combat!==c||this.state.dead||p.hp<=0||!(q.hp>0))return r;
+if(c.round>=q.nextOver){
+q.shield=q.shieldMax;q.shieldRound=null;q.over=1;q.nextOver=c.round+3;
+c.log.push("🤖 SOBRECARGA: el escudo se recarga al 100 % y su próximo ataque hará ×2 de daño.")}
+this.render();
+return r;
+};
+/* panel */
+const _cv=G.combatView;
+G.combatView=function(){
+let h=_cv.apply(this,arguments);const c=this.state.combat;if(!c)return h;
+const q=c.enemies.find(x=>isL(x)&&x.hp>0);if(!q)return h;init(q);
+const pct=Math.round(q.shield/q.shieldMax*100);
+const st=(q.shield>0?`Escudo ${Math.round(q.shield)}/${q.shieldMax}`:q.shieldRound!=null&&c.round<=q.shieldRound+2?"ROTO · +25 % de daño":"ROTO")+(q.over>0?" · próximo ataque ×2":"");
+const bar=`<div class="it" style="border-left:3px solid #6aa8ff"><b>🤖 LEVIATÁN · ${st}</b><div style="height:6px;background:#101a22;margin-top:4px"><div style="height:6px;width:${pct}%;background:linear-gradient(90deg,#3a7ca5,#6aa8ff)"></div></div><div style="font-size:10px;opacity:.8;margin-top:3px">Recarga cada 3 turnos · energía y granadas ×2 al escudo · romperlo aturde y expone</div></div>`;
+return h.indexOf('<div class="intents">')>=0?h.replace('<div class="intents">','<div class="intents">'+bar):h};
+})();
+
+/* ===== FASE 2 · JEFE 12 · LA MENTE DEL NEXO · «Colapso Mental» =====
+   Mecánica propia: avatares psíquicos y descargas de energía.
+   · Invoca 1 avatar psíquico cada 2 turnos (máx. 3). Los avatares tienen poca vida pero duplican el daño de La Mente.
+   · Cada 4 turnos lanza «Colapso Mental»: daño a área basado en el número de avatares vivos.
+   · FASE III: los avatares no mueren al atacarlos directamente, solo reciben 1 de daño (hay que dañar a La Mente para que desaparezcan).
+   · Granada: destruye todos los avatares y aturde a La Mente 1 turno.
+   Botín único: Cristal del Nexo (arma épica; cada golpe tiene un 30 % de chance de encadenar un segundo impacto al enemigo más cercano por el 50 % de daño). */
+(function(){
+const G=Game,BID="b11",LOOT="cristal_nexo",MAXAV=3;
+DB.items[LOOT]={name:"Cristal del Nexo",type:"weapon",rarity:"epic",dmg:[35,50],acc:90,crit:16,pen:6,ap:2,price:850,art:"energy",col:"#c07aff",base:LOOT,desc:"Cristal psíquico del Nexo. Cada golpe tiene un 30 % de chance de encadenar un segundo impacto al enemigo más cercano por el 50 % de daño."};
+const b11=(DB.bosses||[]).find(b=>b.id===BID);if(b11)b11.loot=LOOT;
+const isN=e=>!!(e&&e.boss&&e.id===BID);
+const avat=c=>c.enemies.filter(e=>e.avatar&&e.hp>0);
+const init=q=>{if(!q.nex)q.nex={avat:0,last:0,seeded:false}};
+function avatar(c,q,txt){
+const t=DB.enemies.find(x=>x.id==="e35")||DB.enemies[0];
+const hp=Math.max(12,Math.round(q.maxHp*.06));
+const z={...t,name:"Avatar Psíquico",hp,maxHp:hp,damage:[3,6],armor:0,boss:false,stunned:false,arch:"stalker",intent:{t:"strike"},xp:1,scrap:[0,0],avatar:true};
+delete z.parts;c.enemies.push(z);if(txt)c.log.push(txt);return z;
+}
+function seed(c){
+const q=c.enemies.find(isN);if(!q||q.hp<=0)return;init(q);if(q.nex.seeded)return;q.nex.seeded=true;
+avatar(c,q,"🧠 La Mente del Nexo invoca a su primer avatar.");
+return true;
+}
+const _bgn=G.beginCombat;
+G.beginCombat=function(){const r=_bgn.apply(this,arguments);try{const c=this.state.combat;if(c&&seed(c))this.render()}catch(e){console.error("nexus",e)}return r};
+/* los avatares se desvanecen cuando cae La Mente (si no, bloquean la victoria) */
+const vanish=c=>{const q=c&&c.enemies.find(isN);if(!q||q.hp>0)return false;const a=avat(c);if(!a.length)return false;a.forEach(x=>{x.hp=0});c.log.push("🧠 La Mente cae: sus avatares se desvanecen.");return true};
+/* antes de comprobar la victoria (compañeros, sangrado, veneno…) */
+const _rd=G.resolveDeaths;
+G.resolveDeaths=function(c){const r=_rd.apply(this,arguments);vanish(c);return r};
+const _bk=G.bossCheck;
+G.bossCheck=function(c){const r=_bk.apply(this,arguments);vanish(c);return r};
+const _aa=G.afterAction;
+G.afterAction=function(){const c=this.state.combat;if(c){
+ if(c._avc){const k=c._avc,a=c.enemies[k.i];c._avc=null;if(a&&a.avatar&&a.hp<k.h){
+  Object.keys(a).forEach(x=>{if(!(x in k.snap))delete a[x]});Object.assign(a,k.snap);a.hp=a._lh=Math.max(1,k.h-1);
+  c.log=c.log.filter((l,i)=>i<k.n||!l.includes(a.name));c.log.push("🧠 Fase III: el avatar resiste el ataque directo (solo 1 de daño). Daña a La Mente o usa una granada.")}}
+ vanish(c)}
+return _aa.apply(this,arguments)};
+/* invocar avatar cada 2 turnos; los avatares amplifican el daño DE La Mente */
+const _et=G.endTurn;
+G.endTurn=function(){
+const c=this.state.combat,p=this.state.player,q=c&&c.enemies.find(x=>isN(x)&&x.hp>0);
+if(!q){if(c)vanish(c);return _et.apply(this,arguments)}
+init(q);
+const guarded=c.guard||this.state.party.active.includes("kael"),n0=avat(c).length,f=1+.15*n0,orig=q.damage;let sc=null;
+if(n0>0){sc=orig.map(x=>Math.max(1,Math.round(x*f)));q.damage=sc;c.log.push(`🧠 ${n0} avatar${n0===1?"":"es"} psíquico${n0===1?"":"s"} amplifica${n0===1?"":"n"} el daño de La Mente: ×${f.toFixed(2)}.`)}
+let r;
+try{r=_et.apply(this,arguments)}finally{if(sc){if(q.damage===sc)q.damage=orig;else q.damage=q.damage.map(x=>Math.max(1,Math.round(x/f)))}}
+const c2=this.state.combat;if(!c2||c2!==c||this.state.dead||p.hp<=0||!(q.hp>0))return r;
+if(c2.round-q.nex.last>=2&&avat(c2).length<MAXAV){
+avatar(c2,q,`🧠 La Mente invoca un avatar psíquico (${avat(c2).length+1}/${MAXAV}).`);q.nex.last=c2.round;}
+if(c2.round%4===0&&avat(c2).length>0){
+const na=avat(c2).length,d=Math.max(1,Math.round(p.maxHp*.06*na*(guarded?.5:1)));p.hp=Math.max(0,p.hp-d);c2.log.push(`🧠 COLAPSO MENTAL: ${na} avatar${na===1?"":"es"} liberan energía: −${d} PV${guarded?" (la Guardia lo reduce a la mitad)":""}. (Una granada destruye los avatares.)`);}
+if(p.hp<=0)return this.death();
+try{this.render()}catch(e){}
+return r;
+};
+/* granada destruye avatares y el impacto va a La Mente */
+const _gr=G.grenade;
+G.grenade=function(){
+const c=this.state.combat,p=this.state.player,q=c&&c.enemies.find(x=>isN(x)&&x.hp>0);
+if(q&&avat(c).length>0&&p.ap>=3&&(p.inv.grenade||0)>0){avat(c).forEach(a=>{a.hp=0});q.stunned=true;const t=c.enemies[c.target];if(!t||t.hp<=0)c.target=c.enemies.indexOf(q);c.log.push("💥 La granada destruye todos los avatares y aturde a La Mente.")}
+return _gr.apply(this,arguments);
+};
+/* Fase III: los avatares solo reciben 1 de daño directo · Cristal del Nexo (encadena en todos los ataques) */
+const _act=G.act;
+G.act=function(type){
+const c=this.state.combat,p=this.state.player,q=c&&c.enemies.find(x=>isN(x)&&x.hp>0),isA=["atk","attack","heavy","aim"].includes(type);
+const t0=c?c.enemies[c.target]:null,f3=!!(q&&(q.ph||1)>=3);
+if(c&&q&&isA&&f3&&t0&&t0.avatar&&t0.hp>0)c._avc={i:c.target,h:t0.hp,n:c.log.length,snap:JSON.parse(JSON.stringify(t0))};
+const t=(c&&p&&p.weapon===LOOT&&isA)?t0:null,h0=t?t.hp:0;
+const r=_act.apply(this,arguments);
+if(this.state.combat)this.state.combat._avc=null;
+if(c&&this.state.combat===c&&t&&t.hp>0&&t.hp<h0&&!t.phantom&&Math.random()<.3){
+const chain=c.enemies.find(x=>x!==t&&x.hp>0&&!x.boss);
+if(chain){let cd=Math.max(1,Math.round((h0-t.hp)*.5));if(chain.avatar&&f3){cd=1;chain.hp=Math.max(1,chain.hp-1)}else chain.hp=Math.max(0,chain.hp-cd);c.log.push(`⚡ El Cristal del Nexo encadena: ${cd} daño a ${chain.name}.`);if(chain.hp<=0)this.afterAction()}}
+return r;
+};
+/* panel */
+const _cv=G.combatView;
+G.combatView=function(){
+let h=_cv.apply(this,arguments);const c=this.state.combat;if(!c)return h;
+const q=c.enemies.find(x=>isN(x)&&x.hp>0);if(!q)return h;init(q);
+const n=avat(c).length,ph=q.ph||1;
+const bar=`<div class="it" style="border-left:3px solid #c07aff"><b>🧠 NEXO · avatares: ${n}/${MAXAV}</b><div style="font-size:10px;opacity:.8;margin-top:2px">Invoca 1 avatar cada 2 turnos · +15 % de daño por avatar (ahora ×${(1+.15*n).toFixed(2)}) · colapso mental cada 4 turnos (la Guardia lo reduce) · granada destruye avatares</div></div>`;
+return h.indexOf('<div class="intents">')>=0?h.replace('<div class="intents">','<div class="intents">'+bar):h};
+})();
+
+/* ===== FASE 3 · DECISIONES CON CONSECUENCIAS TARDÍAS =====
+   Cuando el jugador mata un jefe o traiciona a una facción, se registra en w.mem.dec.
+   Después de X días, puede aparecer una consecuencia (emboscada, pérdida de acceso, etc.). */
+(function(){
+const G=Game;
+/* registrar una decisión importante */
+G.registerDecision=function(key,txt,days){
+const w=this.W();w.mem||={};w.mem.dec||=[];w.mem.dec.push({key,txt,d:w.day+(days||10),done:false});this.meta=this.meta;
+this.chron(`Decisión registrada: ${txt}.`,true);this.autosave();
+};
+/* procesar consecuencias tardías cada día */
+G.decisionLate=function(){
+const w=this.W();if(!w.mem||!w.mem.dec)return;
+const due=w.mem.dec.filter(d=>!d.done&&d.d<=w.day);
+due.forEach(d=>{
+switch(d.key){
+case"boss_b0":{const f=w.factions.vanguard||0;w.factions.vanguard=Math.max(-100,f-10);this.toast("La Vanguardia siente la pérdida de CENTINELA-9: −10 reputación.");break}
+case"boss_b1":{const f=w.factions.ash||0;w.factions.ash=Math.max(-100,f-8);this.toast("Los Hijos de Ashfal lloran a su Reina: −8 reputación.");break}
+case"boss_b2":{const f=w.factions.syndicate||0;w.factions.syndicate=Math.max(-100,f-12);this.toast("El Sindicato pierde a su fundidor: −12 reputación.");break}
+case"boss_b3":{const f=w.factions.exiles||0;w.factions.exiles=Math.max(-100,f-8);this.toast("Los Exiliados lloran a la Madre Ancestral: −8 reputación.");break}
+case"boss_b4":{const f=w.factions.vanguard||0;w.factions.vanguard=Math.max(-100,f-10);this.toast("La Vanguardia siente la pérdida de Zenit: −10 reputación.");break}
+case"boss_b5":{const f=w.factions.vanguard||0;w.factions.vanguard=Math.max(-100,f-12);this.toast("La Vanguardia llora al General Vance: −12 reputación.");break}
+case"boss_b6":{const f=w.factions.ash||0;w.factions.ash=Math.max(-100,f-10);this.toast("Los Hijos de Ashfal lloran al Profeta: −10 reputación.");break}
+case"boss_b7":{const f=w.factions.exiles||0;w.factions.exiles=Math.max(-100,f-8);this.toast("Los Exiliados sienten la pérdida de la Quimera: −8 reputación.");break}
+case"boss_b8":{const f=w.factions.scrappers||0;w.factions.scrappers=Math.max(-100,f-10);this.toast("Los Chatarreros lloran al Tirano Krull: −10 reputación.");break}
+case"boss_b9":{const f=w.factions.exiles||0;w.factions.exiles=Math.max(-100,f-8);this.toast("Los Exiliados sienten la pérdida del Behemoth: −8 reputación.");break}
+case"boss_b10":{const f=w.factions.syndicate||0;w.factions.syndicate=Math.max(-100,f-12);this.toast("El Sindicato siente la pérdida del Leviatán: −12 reputación.");break}
+case"boss_b11":{const f=w.factions.vanguard||0;w.factions.vanguard=Math.max(-100,f-15);this.toast("La Vanguardia siente la pérdida de La Mente del Nexo: −15 reputación.");break}
+}
+d.done=true;
+});
+this.repReconcile({});
+this.render();
+};
+const _dt=G.dayTick;
+G.dayTick=function(){_dt.call(this);this.prosperityDay();this.decisionLate()};
+})();
+</script>
 <script type="module">
   // Firebase (Analytics + Firestore) para ASHFAL
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
@@ -5315,6 +6525,7 @@ const nameOf=s=>{const p=mp.players.get(s);return p?p.name:"Jugador"};
 const aliveSlots=()=>Object.keys(pc.slots).map(Number).filter(s=>pc.slots[s].joined&&!pc.slots[s].down);
 const joined=()=>Object.keys(pc.slots).map(Number).filter(s=>pc.slots[s].joined).sort((a,b)=>a-b);
 const gc=()=>!pc&&mp.pcActive&&G.state&&G.state.combat;                         /* soy ayudante de un combate ajeno */
+G.mpBusy=()=>!!(pc||mp.pcActive); /* el autoguardado de combate solo actúa en un jugador */
 const toM=(slot,m)=>{m.k="mem";mp.rl(slot,m)};                                   /* dueño → ayudante */
 const toO=m=>{m.k="own";mp.rl(mp.pcOwner,m)};                                    /* ayudante → dueño */
 const _end=G.endTurn,_vic=G.victory,_death=G.death,_render=G.render,_flee=G.flee,_eit=G.enemyIntentText;
@@ -5850,6 +7061,25 @@ const _ol=mp.onLeave;
 mp.onLeave=function(){try{_ol&&_ol.apply(this,arguments)}catch(e){console.error(e)}if(T){refund();close()}};
 })();
 
+</script>
+<script>
+/* ===== AUTOGUARDADO EN COMBATE: recargar no anula la pelea ===== */
+(function(){
+const G=Game;let depth=0;
+["beginCombat","act","endTurn","grenade","skill","combatItem","flee","target","afterAction","coolFerro","hiveBreak","plugGeyser","ventFission","zenitAdvance"].forEach(name=>{
+ const orig=G[name];if(typeof orig!=="function")return;
+ G[name]=function(){
+  const before=!!this.state?.combat;let r;depth++;
+  try{r=orig.apply(this,arguments)}finally{depth--}
+  if(depth===0&&!(this.mpBusy&&this.mpBusy())){
+   const now=!!this.state?.combat;
+   if(name==="beginCombat"&&now)this.render(); /* dibuja escoltas y avatares iniciales */
+   if(before||now)this.autosave();
+  }
+  return r;
+ };
+});
+})();
 </script>
 </body>
 </html>
