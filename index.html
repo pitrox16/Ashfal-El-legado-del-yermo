@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ASHFAL: El Legado del Yermo · Versión 100</title>
+<title>ASHFAL: El Legado del Yermo · Versión 109</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2261,9 +2261,9 @@ G.rgEnd=function(id,st,early){
 
 /* ---------- tirada diaria de situaciones ---------- */
 G.rgRoll=function(){
- const w=this.W(),cr=w.crisis?.id,wt={escasez:1+(cr==="water"?1:0),epidemia:1+(cr==="plague"?1:0),asedio:1+(cr==="war"?1:0),ruta:1,auge:.8};
+ const w=this.W(),cr=w.crisis?.id,wt={escasez:1+(cr==="water"?1:0),epidemia:1+(cr==="plague"?1:0),asedio:1+(cr==="war"?1:0),ruta:1,auge:1.3};
  const act=Object.values(w.rg).map(x=>x.k);
- const bag=[];for(const k of Object.keys(wt)){if(act.includes(k))continue;if(k==="auge"&&act.length>=2)continue;const n=Math.round(wt[k]*4);for(let i=0;i<n;i++)bag.push(k)}
+ const bag=[];for(const k of Object.keys(wt)){if(act.includes(k))continue;const n=Math.round(wt[k]*4);for(let i=0;i<n;i++)bag.push(k)}
  const k=bag[Math.floor(Math.random()*bag.length)];if(!k)return;
  const last=(w.mem.last||={})[k],cand=POOL[k].filter(x=>w.regions[x]&&!this.regBusy(x)&&x!==last);if(!cand.length)return;
  const id=cand[Math.floor(Math.random()*cand.length)],d=KIND[k].d,days=d[0]+Math.floor(Math.random()*(d[1]-d[0]+1));
@@ -3748,7 +3748,7 @@ function engage(e){
  try{if(e.eid&&DB.enemies.some(x=>x.id===e.eid))L.enemies=[e.eid];G.beginCombat();/* el combate trae exactamente los enemigos que anuncia el número del mapa */const c=G.state.combat;if(c&&c.enemies&&c.enemies.length&&!c.enemies[0].boss){const g=e.grp||1;while(c.enemies.length>g)c.enemies.pop();while(c.enemies.length<g){const o={...c.enemies[0]};delete o.parts;o.hp=o.maxHp;c.enemies.push(o)}c.log[0]=`¡Combate! ${c.enemies.map(x=>x.name).join(", ")} te cortan el paso.`}}catch(err){console.error(err)}finally{L.enemies=orig}
  if(!G.state.combat){e.stun=3;Z.engaged=null}
 }
-Z.engage=engage;
+Z.engage=engage;Z.ensure=ensure;Z.lootOf=lootOf;Z.renderPanel=renderPanel;
 Z.killEnemy=function(k){const e=(Z.enemies||[]).find(x=>x.k===k);if(!e)return;zs().dead[e.k]=G.state.world.totalHours;Z.enemies=Z.enemies.filter(x=>x!==e)};
 Z.releaseEnemy=function(k,t){const e=(Z.enemies||[]).find(x=>x.k===k);if(!e)return;e.busyBy=null;e.stun=t||4;e.state="wander";e.path=null};
 function afterCombat(){
@@ -5186,7 +5186,7 @@ G.combatView=function(){
    Todo el estado vive en el propio enemigo (e.heat, e.dumping): las partidas antiguas y los guardados a mitad de combate siguen cargando. */
 (function(){
 const G=Game,BID="b2",LOOT="coraza_fundidor",GAIN=[0,12,18,25];
-DB.items[LOOT]={name:"Coraza del Fundidor",type:"armor",rarity:"epic",def:13,rad:12,price:700,look:"vgarmor",base:LOOT,desc:"Placas de escoria templadas en el horno de Ferro. Por debajo del 50% de vida el metal se endurece: +2 de defensa."};
+DB.items[LOOT]={name:"Coraza del Fundidor",type:"armor",rarity:"epic",def:16,rad:20,wt:3,col:"#b86a3a",price:700,look:"vgarmor",base:LOOT,desc:"Placas de escoria templadas en el horno de Ferro. Por debajo del 50% de vida el metal se endurece: +2 de defensa."};
 const b2=(DB.bosses||[]).find(b=>b.id===BID);if(b2)b2.loot=LOOT;
 const isF=e=>!!(e&&e.boss&&e.id===BID);
 const init=q=>{if(typeof q.heat!=="number")q.heat=0};
@@ -5281,7 +5281,7 @@ G.combatView=function(){
    Todo el estado vive en el propio enemigo (e.sub): las partidas antiguas y los guardados a mitad de combate siguen cargando. */
 (function(){
 const G=Game,BID="b3",LOOT="manto_pantano",SPORE=[0,3,5,8];
-DB.items[LOOT]={name:"Manto del Pantano",type:"armor",rarity:"epic",def:9,rad:55,price:620,look:"hazmat",base:LOOT,desc:"Fibras vivas de la Madre Ancestral: filtran la radiación y cierran heridas. Cura un 2% de vida por turno de combate."};
+DB.items[LOOT]={name:"Manto del Pantano",type:"armor",rarity:"epic",def:14,rad:55,wt:1,col:"#5a8a4a",price:620,look:"hazmat",base:LOOT,desc:"Fibras vivas de la Madre Ancestral: filtran la radiación y cierran heridas. Cura un 2% de vida por turno de combate."};
 const b3=(DB.bosses||[]).find(b=>b.id===BID);if(b3)b3.loot=LOOT;
 const isM=e=>!!(e&&e.boss&&e.id===BID);
 /* 1) hundida: casi inmune a tus armas y habilidades */
@@ -5441,7 +5441,7 @@ G.combatView=function(){
    Todo el estado vive en los propios enemigos (q.vs, e.escort): las partidas antiguas y los guardados a mitad de combate siguen cargando. */
 (function(){
 const G=Game,BID="b5",LOOT="fusil_mando",MAXW=3;
-DB.items[LOOT]={name:"Fusil de Mando",type:"weapon",rarity:"epic",dmg:[31,46],acc:92,crit:14,pen:5,ap:3,price:800,art:"rifle",col:"#9aa86a",base:LOOT,desc:"El fusil reglamentario del General Vance. La primera baja de cada combate te devuelve 1 AP."};
+DB.items[LOOT]={name:"Fusil de Mando",type:"weapon",rarity:"epic",dmg:[31,46],acc:92,crit:14,pen:5,ap:2,price:800,art:"rifle",col:"#9aa86a",base:LOOT,desc:"El fusil reglamentario del General Vance. La primera baja de cada combate te devuelve 1 AP."};
 const b5=(DB.bosses||[]).find(b=>b.id===BID);if(b5)b5.loot=LOOT;
 const isV=e=>!!(e&&e.boss&&e.id===BID);
 const escort=c=>c.enemies.filter(e=>e.escort&&e.hp>0);
@@ -5455,7 +5455,7 @@ function soldier(c,q,txt){
 /* 0) formación inicial */
 function seed(c){
  const q=c.enemies.find(isV);if(!q||q.hp<=0)return;init(q);if(q.vs.seeded)return;q.vs.seeded=true;
- soldier(c,q);soldier(c,q);c.log.push("🎖 Vance ordena formar: dos soldados le cubren.");
+ soldier(c,q);soldier(c,q);q.vs.had=true;c.log.push("🎖 Vance ordena formar: dos soldados le cubren.");
 }
 const _bgn=G.beginCombat;
 G.beginCombat=function(){const r=_bgn.apply(this,arguments);try{const c=this.state.combat;if(c)seed(c)}catch(e){console.error("vance",e)}return r};
@@ -5473,13 +5473,13 @@ G.aegisHit=function(c,e,d,w,kind){
 function tick(c){
  const q=c.enemies.find(isV);if(!q)return;init(q);
  if(q.hp<=0){escort(c).forEach(e=>{e.hp=0});return}
- if(c._vR===c.round)return;c._vR=c.round;
  const ph=q.ph||1,n=escort(c).length,v=q.vs;
  if(n>0){v.had=true}
  else if(v.had){ /* acaba de caer el último de la escolta */
   v.had=false;v.last=c.round;
   if(!v.pan[ph]){v.pan[ph]=true;q.stunned=true;c.log.push("😨 ¡La escolta ha caído! Vance entra en pánico y perderá su siguiente turno.")}
  }
+ if(c._vR===c.round)return;c._vR=c.round; /* la baja se detecta al momento; los refuerzos, una vez por ronda */
  if(n<2&&ph<3&&v.wave<MAXW){
   if(v.last<-5)v.last=c.round;
   const wait=ph===2?2:3;
@@ -5536,10 +5536,10 @@ G.combatView=function(){
    · Puede ventear el reactor: baja el calor −30 pero te irradia +15 rads y cura un 8 % de su vida.
    · Cada 10 puntos de calor: +2 % de daño suyo y −2 % de precisión tuya (máx. +40 % / −40 %).
    · Granada o aturdirlo interrumpe la fisión: calor a 0 y queda aturdido 1 turno.
-   Botín único: Núcleo de Fisión (arma de energía épica; cada golpe tiene un 20 % de chance de irradiar al objetivo +5 rads/turno durante 3 turnos). */
+   Botín único: Núcleo de Fisión (arma de energía épica; cada golpe tiene un 20 % de chance de irradiar al objetivo: −5 PV por turno durante 3 turnos). */
 (function(){
 const G=Game,BID="b6",LOOT="core_fission",HEAT=[0,10,15,20];
-DB.items[LOOT]={name:"Núcleo de Fisión",type:"weapon",rarity:"epic",dmg:[36,52],acc:88,crit:16,pen:8,ap:3,price:860,art:"energy",col:"#ff6a6a",base:LOOT,desc:"Un núcleo de reactor inestable. Cada impacto tiene un 20 % de chance de irradiar al objetivo con +5 rads por turno durante 3 turnos."};
+DB.items[LOOT]={name:"Núcleo de Fisión",type:"weapon",rarity:"epic",dmg:[36,52],acc:88,crit:16,pen:8,ap:3,price:860,art:"energy",col:"#ff6a6a",base:LOOT,desc:"Un núcleo de reactor inestable. Cada impacto tiene un 20 % de chance de irradiar al objetivo: le quita 5 PV por turno durante 3 turnos."};
 const b6=(DB.bosses||[]).find(b=>b.id===BID);if(b6)b6.loot=LOOT;
 const isP=e=>!!(e&&e.boss&&e.id===BID);
 /* la onda expansiva golpea TODO el cuerpo (el motor de combate solo daña una parte por golpe) */
@@ -5576,24 +5576,25 @@ const _et=G.endTurn;
 G.endTurn=function(){
 const c=this.state.combat,p=this.state.player,q=c&&c.enemies.find(x=>isP(x)&&x.hp>0);
 if(!q)return _et.apply(this,arguments);
-init(q);const armed=q.fission===1;let orig=q.damage,scaled=null;
+init(q);const armed=q.fission===1,wasStun=!!q.stunned;let orig=q.damage,scaled=null;
 if(q.heat>=20){const f=1+q.heat*.004;scaled=orig.map(x=>Math.max(1,Math.round(x*f)));q.damage=scaled;c.log.push(`☢ Reactor a ${q.heat}/100: su daño ×${f.toFixed(2)}.`)}
 let r;
 try{r=_et.apply(this,arguments)}finally{if(scaled){if(q.damage===scaled)q.damage=orig;else q.damage=q.damage.map((x,i)=>Math.max(1,Math.round(x*orig[i]/scaled[i])))}}
 const c2=this.state.combat;if(!c2||c2!==c||this.state.dead||p.hp<=0||!(q.hp>0))return r;
 const ph=q.ph||1,g=HEAT[ph]||10;if(!armed)q.heat=Math.min(100,q.heat+g);
-if(!armed&&q.heat>=100&&q.fission===0){q.fission=1;c.log.push("☢ ¡FISIÓN INMINENTE! El próximo turno el reactor explota: golpe masivo y −30 % de su vida máxima temporal.")}
-if(armed&&q.fission===1){const d=blast(c2,p,.6),self=Math.min(Math.round(q.maxHp*.15),Math.max(0,q.hp-1));q.hp-=self;q.fission=0;q.heat=0;c.log.push(`☢ EXPLOSIÓN DE FISIÓN: recibes ${d} de daño repartido por todo el cuerpo y el Profeta sufre ${self}. Calor a 0.`)}
+if(!armed&&q.heat>=100&&q.fission===0){q.fission=1;c.log.push("☢ ¡FISIÓN INMINENTE! El próximo turno el reactor explota: golpe masivo para ti y el Profeta pierde un 15 % de su vida máxima.")}
+if(armed&&q.fission===1&&wasStun){q.fission=0;q.heat=0;c.log.push("☢ Aturdido, el Profeta no puede completar la fisión: el calor vuelve a 0.")}
+else if(armed&&q.fission===1){const d=blast(c2,p,.6),self=Math.min(Math.round(q.maxHp*.15),Math.max(0,q.hp-1));q.hp-=self;q.fission=0;q.heat=0;c.log.push(`☢ EXPLOSIÓN DE FISIÓN: recibes ${d} de daño repartido por todo el cuerpo y el Profeta sufre ${self}. Calor a 0.`)}
 if(p.hp<=0)return this.death();
 try{this.render()}catch(e){}
 return r;
 };
-/* Núcleo de Fisión: 20 % de chance de irradiar +5 rads/turno durante 3 turnos */
+/* Núcleo de Fisión: 20 % de chance de irradiar: −5 PV/turno durante 3 turnos */
 const _act=G.act;
 G.act=function(type){
 const c=this.state.combat,p=this.state.player,t=(c&&p&&p.weapon===LOOT&&(type==="atk"||type==="attack"))?c.enemies[c.target]:null,h0=t?t.hp:0;
 const r=_act.apply(this,arguments);
-if(t&&t.hp>0&&t.hp<h0&&!t.phantom&&Math.random()<.2){t.tox={t:3,d:5};c.log.push("☢ El Núcleo de Fisión irradia al objetivo: +5 rads por turno durante 3 turnos.")}
+if(t&&t.hp>0&&t.hp<h0&&!t.phantom&&Math.random()<.2){t.tox={t:3,d:5};c.log.push("☢ El Núcleo de Fisión irradia al objetivo: −5 PV por turno durante 3 turnos.")}
 return r;
 };
 /* panel */
@@ -5623,7 +5624,7 @@ DB.items[LOOT]={name:"Garra de Quimera",type:"weapon",rarity:"epic",dmg:[33,49],
 const b7=(DB.bosses||[]).find(b=>b.id===BID);if(b7)b7.loot=LOOT;
 const isQ=e=>!!(e&&e.boss&&e.id===BID);
 const FORM=["Bestia","Tóxica","Frenética"],DMG=[1,1.1,1.5];
-const init=q=>{if(typeof q.mut!=="number"||q.mut>2)q.mut=0;if(q.mutTurn==null)q.mutTurn=0;if(q.pool==null)q.pool=0};
+const init=q=>{if(typeof q.mut!=="number"||q.mut>2)q.mut=0;if(q.mutTurn==null)q.mutTurn=(G.state&&G.state.combat&&G.state.combat.round)||1;if(q.pool==null)q.pool=0};
 const allowed=ph=>ph>=3?[2]:ph===2?[0,1,2]:[0,1];
 function blast(c,p,frac){const b=c.body;if(!b){const d=Math.round(p.maxHp*frac);p.hp=Math.max(0,p.hp-d);return d}
  let tot=0;for(const k in b){const x=b[k],dd=Math.min(Math.round(x.max*frac),x.hp);x.hp-=dd;tot+=dd;if(x.hp<=0)x.broken=true}return tot}
@@ -5649,9 +5650,10 @@ G.endTurn=function(){
  const c2=this.state.combat;if(!c2||c2!==c||this.state.dead||p.hp<=0||!(q.hp>0))return r;
  /* charco: dura 2 turnos desde que lo deja */
  if(q.pool>0){q.pool--;p.hp=Math.max(0,p.hp-3);p.rad=Math.min(100,(p.rad||0)+4);c2.log.push("🧬 El charco tóxico te quema: −3 PV y +4 rads.")}
- if(q.mut===1&&q.pool<=0){q.pool=2;c2.log.push("🧬 La Quimera deja un charco tóxico: te dañará 2 turnos.")}
  /* mutación cada 3 turnos */
  if(c2.round-q.mutTurn>=3&&ph<3){const al=allowed(ph),i=al.indexOf(q.mut),nm=al[(i+1)%al.length];q.mut=nm;q.mutTurn=c2.round;c2.log.push(`🧬 ${q.name} muta: forma ${FORM[nm].toLowerCase()}.`)}
+ /* el charco solo se deja si sigue en forma tóxica tras mutar */
+ if(q.mut===1&&q.pool<=0){q.pool=2;c2.log.push("🧬 La Quimera deja un charco tóxico: te dañará 2 turnos.")}
  if(p.hp<=0)return this.death();
  try{this.render()}catch(e){}
  return r;
@@ -5701,7 +5703,7 @@ G.combatView=function(){
    Botín unique: Hacha de Krull (arma épica; cada golpe tiene un 20 % de chance de aturdir al objetivo 1 turno). */
 (function(){
 const G=Game,BID="b8",LOOT="hacha_krull",MAXW=4;
-DB.items[LOOT]={name:"Hacha de Krull",type:"weapon",rarity:"epic",dmg:[38,56],acc:84,crit:10,pen:4,ap:3,price:880,art:"axe",col:"#a85a3a",base:LOOT,desc:"Hacha de doble filo del Tirano Krull. Cada golpe tiene un 20 % de chance de aturdir al objetivo 1 turno."};
+DB.items[LOOT]={name:"Hacha de Krull",type:"weapon",rarity:"epic",dmg:[38,56],acc:88,crit:10,pen:4,ap:3,price:880,art:"axe",col:"#a85a3a",base:LOOT,desc:"Hacha de doble filo del Tirano Krull. Cada golpe tiene un 20 % de chance de aturdir al objetivo 1 turno (5 % contra jefes, y no puede encadenarlo)."};
 const b8=(DB.bosses||[]).find(b=>b.id===BID);if(b8)b8.loot=LOOT;
 const isK=e=>!!(e&&e.boss&&e.id===BID);
 const clan=c=>c.enemies.filter(e=>e.krull&&e.hp>0);
@@ -5716,7 +5718,7 @@ delete z.parts;c.enemies.push(z);if(txt)c.log.push(txt);return z;
 }
 function seed(c){
 const q=c.enemies.find(isK);if(!q||q.hp<=0)return;init(q);if(q.kr.seeded)return;q.kr.seeded=true;
-warrior(c,q);warrior(c,q);c.log.push("🏹 Krull grita: «¡El clan me protege!»");
+warrior(c,q);warrior(c,q);q.kr.had=true;c.log.push("🏹 Krull grita: «¡El clan me protege!»");
 }
 const _bgn=G.beginCombat;
 G.beginCombat=function(){const r=_bgn.apply(this,arguments);try{const c=this.state.combat;if(c)seed(c)}catch(e){console.error("krull",e)}return r};
@@ -5733,10 +5735,10 @@ return Math.max(1,Math.round(d*.5));
 function tick(c){
 const q=c.enemies.find(isK);if(!q)return;init(q);
 if(q.hp<=0){clan(c).forEach(e=>{e.hp=0});return}
-if(c._kR===c.round)return;c._kR=c.round;
 const ph=q.ph||1,n=clan(c).length,v=q.kr;
 if(n>0){v.had=true}
 else if(v.had){v.had=false;v.last=c.round;if(!v.pan[ph]){v.pan[ph]=true;c.log.push("😡 ¡El clan ha caído! Krull entra en furia: daño ×1.5, recibe +30 % de daño.")}}
+if(c._kR===c.round)return;c._kR=c.round; /* refuerzos: una vez por ronda */
 if(n<2&&ph<3&&v.wave<MAXW){
 if(v.last<-5)v.last=c.round;
 const wait=3;
@@ -5769,7 +5771,7 @@ const _act=G.act;
 G.act=function(type){
 const c=this.state.combat,p=this.state.player,t=(c&&p&&p.weapon===LOOT&&(type==="atk"||type==="attack"))?c.enemies[c.target]:null,h0=t?t.hp:0;
 const r=_act.apply(this,arguments);
-if(t&&t.hp>0&&t.hp<h0&&!t.phantom&&Math.random()<.2){t.stunned=true;c.log.push("🏹 La Hacha de Krull aturde al objetivo 1 turno.")}
+if(t&&t.hp>0&&t.hp<h0&&!t.phantom&&(!t.boss||(t.stunImm||0)<=c.round)&&Math.random()<(t.boss?.05:.2)){t.stunned=true;if(t.boss)t.stunImm=c.round+3;c.log.push("🏹 La Hacha de Krull aturde al objetivo 1 turno.")}
 return r;
 };
 /* panel */
@@ -5795,7 +5797,7 @@ return h.indexOf('<div class="intents">')>=0?h.replace('<div class="intents">','
    Todo el estado vive en el propio enemigo (q.geo): las partidas antiguas y los guardados a mitad de combate siguen cargando. */
 (function(){
 const G=Game,BID="b9",LOOT="placa_azufre",MAXGEYS=3,LIFE=3;
-DB.items[LOOT]={name:"Placa de Azufre",type:"armor",rarity:"epic",def:14,rad:45,wt:3,price:760,look:"plate",col:"#d8962a",base:LOOT,desc:"Placa forjada en los géiseres del Behemoth. Gran resistencia a la radiación, regenera un 2 % de tu vida máxima por turno en combate y reduce un 25 % la Erupción."};
+DB.items[LOOT]={name:"Placa de Azufre",type:"armor",rarity:"epic",def:16,rad:45,wt:3,price:760,look:"plate",col:"#d8962a",base:LOOT,desc:"Placa forjada en los géiseres del Behemoth. Gran resistencia a la radiación, regenera un 2 % de tu vida máxima por turno en combate y reduce un 25 % la Erupción."};
 const b9=(DB.bosses||[]).find(b=>b.id===BID);if(b9)b9.loot=LOOT;
 const isB=e=>!!(e&&e.boss&&e.id===BID);
 const online=()=>!!(G.MP&&G.MP.role);
@@ -5881,7 +5883,8 @@ const G=Game,BID="b10",LOOT="core_leviathan";
 DB.items[LOOT]={name:"Núcleo de Leviatán",type:"weapon",rarity:"epic",dmg:[37,54],acc:89,crit:14,pen:10,ap:3,price:900,art:"energy",col:"#6aa8ff",base:LOOT,desc:"Núcleo de energía del Leviatán. Cada golpe ignora el 50 % de la armadura del objetivo."};
 const b10=(DB.bosses||[]).find(b=>b.id===BID);if(b10)b10.loot=LOOT;
 const isL=e=>!!(e&&e.boss&&e.id===BID);
-const init=q=>{if(q.shield==null){q.shield=Math.max(10,Math.round(q.maxHp*.3));q.shieldMax=q.shield;q.shieldRound=null;q.over=0}};
+/* el escudo es el 30 % de la vida máxima ACTUAL: el motor escala la vida del jefe después de crearlo, así que se recalcula mientras esté intacto */
+const init=q=>{if(q.shield==null||(q.shield===q.shieldMax&&q.shieldFor!==q.maxHp)){q.shieldFor=q.maxHp;q.shieldMax=Math.max(10,Math.round(q.maxHp*.3));q.shield=q.shieldMax;q.shieldRound=null;q.over=0}};
 /* escudo mecánico: absorbe todo hasta romperse; en Fase III cada golpe se lleva como mucho la mitad y no se rompe */
 const _ah=G.aegisHit;
 G.aegisHit=function(c,e,d,w,kind){
@@ -6040,14 +6043,22 @@ return h.indexOf('<div class="intents">')>=0?h.replace('<div class="intents">','
 (function(){
 const G=Game;
 /* registrar una decisión importante */
+/* Las consecuencias pendientes viven en w.mem.decL. w.mem.dec es SOLO el texto del diario («Decisiones que el Yermo recuerda»);
+   antes compartían array y los casos recortaban (slice 12) las pendientes y la interfaz mostraba [object Object]. */
+G.decMigrate=function(){const w=this.W();w.mem||={};const old=Array.isArray(w.mem.dec)?w.mem.dec:[];w.mem.decL||=[];
+ if(old.some(x=>x&&typeof x==="object")){old.filter(x=>x&&typeof x==="object").forEach(x=>w.mem.decL.push(x));w.mem.dec=old.filter(x=>typeof x==="string")}
+ w.mem.dec||=[];return w};
 G.registerDecision=function(key,txt,days){
-const w=this.W();w.mem||={};w.mem.dec||=[];w.mem.dec.push({key,txt,d:w.day+(days||10),done:false});this.meta=this.meta;
+const w=this.decMigrate();w.mem.decL.push({key,txt,d:w.day+(days||10),done:false});
+w.mem.dec.unshift(`Día ${w.day}: ${txt}`);w.mem.dec=w.mem.dec.slice(0,12);
 this.chron(`Decisión registrada: ${txt}.`,true);this.autosave();
 };
 /* procesar consecuencias tardías cada día */
 G.decisionLate=function(){
-const w=this.W();if(!w.mem||!w.mem.dec)return;
-const due=w.mem.dec.filter(d=>!d.done&&d.d<=w.day);
+const w=this.decMigrate();
+w.mem.decL=w.mem.decL.filter(d=>!d.done||w.day-d.d<30);
+const due=w.mem.decL.filter(d=>!d.done&&d.d<=w.day);
+if(!due.length)return;
 due.forEach(d=>{
 switch(d.key){
 case"boss_b0":{const f=w.factions.vanguard||0;w.factions.vanguard=Math.max(-100,f-10);this.toast("La Vanguardia siente la pérdida de CENTINELA-9: −10 reputación.");break}
@@ -6070,6 +6081,316 @@ this.render();
 };
 const _dt=G.dayTick;
 G.dayTick=function(){_dt.call(this);this.prosperityDay();this.decisionLate()};
+})();
+</script>
+<script>
+/* Placa de Azufre: regenera un 2 % de vida por turno en CUALQUIER combate (contra el Behemoth ya lo hace su propio código) */
+(function(){const G=Game,LOOT="placa_azufre";const _et=G.endTurn;
+G.endTurn=function(){const c=this.state.combat,inB9=!!(c&&c.enemies.some(e=>e.boss&&e.id==="b9"&&e.hp>0));
+ const r=_et.apply(this,arguments);
+ try{const p=this.state.player,c2=this.state.combat;
+  if(!inB9&&c&&c2===c&&!this.state.dead&&p.armor===LOOT&&p.hp>0&&p.hp<p.maxHp){const h=Math.max(1,Math.round(p.maxHp*.02));p.hp=Math.min(p.maxHp,p.hp+h);c2.log.push(`🌋 La Placa de Azufre regenera +${h} vida.`);try{this.render()}catch(e){}}}catch(e){console.error("placa",e)}
+ return r};
+})();
+</script>
+<script>
+/* ===== FASE 3 · CASOS NUEVOS (9) · contenido narrativo por facción =====
+   Se añaden a G.CASES (mismo motor: plazos, tiradas, consecuencias tardías, w.mem.dec).
+   Los de una sola vez usan la marca w.mem["c_"+clave] para no repetirse al purgarse el historial. */
+(function(){
+const G=Game,C=G.CASES;if(!C)return;
+const vis=(w,id)=>(w.visited||[]).includes(id);
+const ONCE=["arsenal","peregrinos","contrabando","inventor","muestras","radiofaro","ladronzuela"];
+Object.assign(C,{
+ peaje:{t:"Requisa en el camino",f:"vanguard",due:4,
+  spawn:w=>w.day>=4?{loc:"waste"}:null,
+  text:()=>"Una patrulla de la Vanguardia «requisa por seguridad» la carga de una familia de chatarreros. La madre te mira sin decir nada; los soldados no te miran en absoluto.",
+  changed:"",failTxt:"La patrulla se lleva la carga y la familia sigue su camino con las manos vacías.",failOps:[["rep","scrappers",-2]],
+  opts:[
+   {l:"Mediar con el sargento",tip:"Prueba de Ingenio (dif. 9). Éxito: devuelven la carga; Vanguardia +4 y Chatarreros +4. Fallo: el sargento te manda callar (Vanguardia −2).",chk:{s:"ING",dc:9},
+    ok:{t:"El sargento cede cuando le recuerdas que una requisa sin acta es un robo. La familia recupera su carga.",o:[["rep","vanguard",4],["rep","scrappers",4],["xp",50]]},
+    ko:{t:"El sargento te manda callar delante de todos.",o:[["rep","vanguard",-2]]}},
+   {l:"Pagar la «tasa» (40⚙)",tip:"Cuesta 40⚙. Chatarreros +5, Vanguardia +3. La familia te lo devolverá.",need:{scrap:40},
+    ok:{t:"Pagas y los soldados se dan por satisfechos. La madre guarda tu cara.",o:[["rep","scrappers",5],["rep","vanguard",3],["sched",5,"thanks",{txt:"La familia de chatarreros a la que ayudaste te envía un regalo.",ops:[["item","parts",2],["scrap",25]]}],["dec","Pagaste la tasa de una familia en una requisa."]]}},
+   {l:"Unirte a la requisa",tip:"+45⚙. Vanguardia +5, Chatarreros −8. Se sabrá.",
+    ok:{t:"Te llevas tu parte. Nadie levanta la vista.",o:[["scrap",45],["rep","vanguard",5],["rep","scrappers",-8],["dec","Participaste en la requisa a unos chatarreros."]]}},
+   {l:"Seguir tu camino",tip:"No pasa nada.",ok:{t:"Sigues andando.",o:[]}}]},
+ arsenal:{t:"El oficial que vende armas",f:"vanguard",due:6,once:true,
+  spawn:w=>w.day>=8&&vis(w,"fort")&&!w.mem.c_arsenal?{loc:"fort"}:null,
+  text:()=>"Un intendente de Fort Aegis te enseña, a escondidas, cajas de munición con el sello cambiado. Un oficial está vendiendo material de la Vanguardia a los Hijos de Ashfal.",
+  changed:"",failTxt:"El oficial borra sus huellas. Nunca se sabrá.",failOps:[],
+  opts:[
+   {l:"Informar al comandante",tip:"Vanguardia +8 y 30⚙. Los Hijos de Ashfal pierden un proveedor (Ash −3).",
+    ok:{t:"El comandante te da las gracias en voz baja. Esa noche hay un arresto.",o:[["rep","vanguard",8],["scrap",30],["rep","ash",-3],["dec","Denunciaste a un oficial que vendía armas."]]}},
+   {l:"Chantajear al oficial",tip:"Prueba de Ingenio (dif. 10). Éxito: +80⚙ y 2 granadas. Fallo: Vanguardia −8 y pelea.",chk:{s:"ING",dc:10},
+    ok:{t:"El oficial paga sin discutir. Sabe que ahora le debes un silencio.",o:[["scrap",80],["item","grenade",2],["rep","vanguard",-3],["dec","Chantajeaste a un oficial de la Vanguardia."]]},
+    ko:{t:"El oficial llama a sus hombres.",o:[["rep","vanguard",-8],["fight"]]}},
+   {l:"Comprar en silencio (60⚙)",tip:"Cuesta 60⚙. 3 granadas. Los Hijos de Ashfal te lo agradecen (+3).",need:{scrap:60},
+    ok:{t:"Cierras el trato sin preguntas.",o:[["item","grenade",3],["rep","ash",3],["dec","Compraste armas del oficial corrupto."]]}},
+   {l:"No ver nada",tip:"No pasa nada.",ok:{t:"No has visto nada.",o:[]}}]},
+ peregrinos:{t:"Peregrinos de la ceniza",f:"ash",due:6,once:true,
+  spawn:w=>w.day>=6&&!w.mem.c_peregrinos?{loc:"city"}:null,
+  text:()=>"Una veintena de Hijos de Ashfal quiere cruzar la zona caliente hasta Helios. Van descalzos, convencidos de que la radiación los purifica. Buscan a alguien que los guíe.",
+  changed:"",failTxt:"Cruzan solos. Algunos no llegan.",failOps:[["rep","ash",-2],["san",-2]],
+  opts:[
+   {l:"Escoltarlos (6 h)",tip:"Prueba de Percepción (dif. 9). Éxito: Ash +8 y +70 XP, pero absorbes radiación. Fallo: te irradias más y te hieres.",chk:{s:"PER",dc:9},
+    ok:{t:"Los guías por el camino menos caliente. Lloran al ver las torres de Helios.",o:[["time",6],["rep","ash",8],["rad",10],["xp",70],["sched",6,"thanks",{txt:"Los peregrinos te hacen llegar una bendición de ceniza.",ops:[["item","radx",2]]}],["dec","Escoltaste a unos peregrinos hasta Helios."]]},
+    ko:{t:"Os perdéis en la zona caliente. Salís, pero no todos.",o:[["time",6],["rad",14],["hp",-8],["rep","ash",3]]}},
+   {l:"Convencerlos de ir al Refugio",tip:"Prueba de Ingenio (dif. 10). Éxito: Exiliados +6, Ash −6. Fallo: Ash −3.",chk:{s:"ING",dc:10},
+    ok:{t:"Aceptan pasar por el Refugio de los Exiliados. Algunos no volverán a Helios.",o:[["rep","exiles",6],["rep","ash",-6],["xp",50],["dec","Desviaste a unos peregrinos hacia el Refugio."]]},
+    ko:{t:"Te escuchan con una sonrisa y siguen su camino.",o:[["rep","ash",-3]]}},
+   {l:"Robarles las ofrendas",tip:"+40⚙ y 2 anti-rad. Ash −10.",
+    ok:{t:"Dejan las ofrendas en el suelo, rezando. No te miran. Eso es peor.",o:[["scrap",40],["item","radx",2],["rep","ash",-10],["dec","Robaste las ofrendas de unos peregrinos."]]}},
+   {l:"Dejarlos pasar",tip:"No cuesta nada.",ok:{t:"Los ves alejarse entre la ceniza.",o:[]}}]},
+ deuda:{t:"La deuda del tendero",f:"syndicate",due:5,
+  spawn:w=>w.day>=5?{loc:"market"}:null,
+  text:()=>"El Sindicato te ofrece una comisión por cobrar la deuda de un tendero del Mercado. El hombre tiene tres hijos y un puesto casi vacío.",
+  changed:"",failTxt:"El Sindicato manda a otros a cobrar. Esos no preguntan.",failOps:[["rep","syndicate",-2]],
+  opts:[
+   {l:"Cobrar por las malas",tip:"Prueba de Agilidad (dif. 8). Éxito: +60⚙ y Sindicato +6. Fallo: te hieren y no cobras.",chk:{s:"AGI",dc:8},
+    ok:{t:"El tendero paga temblando. Nadie en el Mercado te saluda ese día.",o:[["scrap",60],["rep","syndicate",6],["dec","Cobraste una deuda por la fuerza."]]},
+    ko:{t:"El tendero tiene amigos con barras de hierro.",o:[["hp",-9],["rep","syndicate",-2]]}},
+   {l:"Pagar su deuda (40⚙)",tip:"Cuesta 40⚙. Sindicato +2. El tendero no lo olvidará.",need:{scrap:40},
+    ok:{t:"Pagas a regañadientes. El tendero no encuentra palabras.",o:[["rep","syndicate",2],["sched",7,"thanks",{txt:"El tendero al que salvaste de la deuda te trae mercancía por su cuenta.",ops:[["scrap",80],["item","electronics",1]]}],["dec","Pagaste la deuda de un tendero."]]}},
+   {l:"Aceptar mercancía como pago",tip:"2 circuitos. Sindicato +2. El tendero queda arruinado.",
+    ok:{t:"Te llevas lo poco que vale algo. El tendero cierra el puesto.",o:[["item","electronics",2],["rep","syndicate",2]]}},
+   {l:"Rechazar el encargo",tip:"Sindicato −2.",ok:{t:"No es tu trabajo.",o:[["rep","syndicate",-2]]}}]},
+ contrabando:{t:"Contenedor de medicinas",f:"syndicate",due:6,once:true,
+  spawn:w=>w.day>=10&&vis(w,"port")&&!w.mem.c_contrabando?{loc:"port"}:null,
+  text:()=>"Un estibador te enseña un contenedor del Puerto lleno de medicinas con el sello del Domo. Alguien las robó de un convoy de ayuda. El Sindicato quiere venderlas; los Exiliados las necesitan.",
+  changed:"",failTxt:"El contenedor desaparece del puerto en una sola noche.",failOps:[],
+  opts:[
+   {l:"Devolverlas a los Exiliados",tip:"Exiliados +8, Sindicato −8. 1 botiquín de agradecimiento.",
+    ok:{t:"Llevas las cajas al Refugio. El Sindicato descubre quién fue.",o:[["rep","exiles",8],["rep","syndicate",-8],["item","medkit",1],["dec","Devolviste medicinas robadas a los Exiliados."]]}},
+   {l:"Venderlas al Sindicato",tip:"+100⚙, Sindicato +5. Exiliados −6.",
+    ok:{t:"El Sindicato paga en el acto. En el Refugio nadie sabe que existían.",o:[["scrap",100],["rep","syndicate",5],["rep","exiles",-6],["dec","Vendiste medicinas robadas al Sindicato."]]}},
+   {l:"Quedarte con unas cajas",tip:"3 botiquines. Sindicato −3.",
+    ok:{t:"Abres un par de cajas cuando nadie mira.",o:[["item","medkit",3],["rep","syndicate",-3]]}},
+   {l:"Marcharte",tip:"No pasa nada.",ok:{t:"No te metes.",o:[]}}]},
+ inventor:{t:"La máquina del chatarrero",f:"scrappers",due:7,once:true,
+  spawn:w=>w.day>=3&&!w.mem.c_inventor?{loc:"camp"}:null,
+  text:()=>"Un inventor del Campamento lleva semanas construyendo una máquina que filtra agua. Le faltan piezas y circuitos. Dice que, si funciona, nadie volverá a beber lodo.",
+  changed:"",failTxt:"El inventor lo deja por imposible y desmonta la máquina.",failOps:[["rep","scrappers",-2]],
+  opts:[
+   {l:"Darle 2 piezas y 1 circuito",tip:"Cuesta 2 piezas mecánicas y 1 circuito. Chatarreros +6. Te devolverá el favor.",need:{item:{parts:2,electronics:1}},
+    ok:{t:"La máquina tose, escupe barro… y luego agua clara. El inventor llora.",o:[["rep","scrappers",6],["xp",60],["sched",7,"thanks",{txt:"El inventor te trae lo que le sobró de la máquina.",ops:[["item","alloy",2],["scrap",60],["item","water",3]]}],["dec","Ayudaste a un inventor a terminar su máquina."]]}},
+   {l:"Ofrecerle 30⚙",tip:"Cuesta 30⚙. Chatarreros +3.",need:{scrap:30},
+    ok:{t:"Es poco, pero lo agradece.",o:[["rep","scrappers",3]]}},
+   {l:"Robarle los planos",tip:"Un núcleo de datos. Chatarreros −8.",
+    ok:{t:"Te llevas los planos. La máquina nunca se terminará.",o:[["item","datacore",1],["rep","scrappers",-8],["dec","Robaste los planos de un inventor."]]}},
+   {l:"Seguir de largo",tip:"No pasa nada.",ok:{t:"No es asunto tuyo.",o:[]}}]},
+ muestras:{t:"Muestras para el Domo",f:"exiles",due:6,once:true,
+  spawn:w=>w.day>=9&&vis(w,"hospital")&&!w.mem.c_muestras?{loc:"hospital"}:null,
+  text:()=>"Una doctora de los Exiliados necesita químicos industriales para analizar el agua de la zona. Si lo consigue, quizá pueda sintetizar un antídoto.",
+  changed:"",failTxt:"La doctora se queda sin reactivos y archiva el análisis.",failOps:[["rep","exiles",-2]],
+  opts:[
+   {l:"Entregar 2 químicos industriales",tip:"Cuesta 2 químicos. Exiliados +7. Obtendrás anti-radiación.",need:{item:{chemicals:2}},
+    ok:{t:"La doctora trabaja toda la noche. Al amanecer te da un frasco.",o:[["rep","exiles",7],["item","radx",3],["xp",50],["dec","Ayudaste a una doctora del Domo con sus análisis."]]}},
+   {l:"Vender el análisis a la Vanguardia",tip:"+60⚙, Vanguardia +5. Exiliados −6.",
+    ok:{t:"La Vanguardia paga bien por conocer qué hay en el agua.",o:[["scrap",60],["rep","vanguard",5],["rep","exiles",-6],["dec","Vendiste los análisis de los Exiliados a la Vanguardia."]]}},
+   {l:"No puedes ayudarla",tip:"No pasa nada.",ok:{t:"Te disculpas y te vas.",o:[]}}]},
+ radiofaro:{t:"La voz de la radio",due:6,once:true,
+  spawn:w=>w.day>=12&&vis(w,"lighthouse")&&!w.mem.c_radiofaro?{loc:"lighthouse"}:null,
+  text:()=>"Una radio del faro repite una frase entrecortada: alguien está atrapado en un sótano a unas horas de aquí. La voz suena cansada. Quizá es una trampa.",
+  changed:"",failTxt:"La voz se apaga una noche y no vuelve a oírse.",failOps:[["san",-3]],
+  opts:[
+   {l:"Ir a buscar a la voz (4 h)",tip:"Prueba de Percepción (dif. 10). Éxito: un superviviente te recompensa. Fallo: era una trampa.",chk:{s:"PER",dc:10},
+    ok:{t:"Es una mujer que lleva días sin agua. Te da lo poco que le queda.",o:[["time",4],["xp",90],["san",5],["item","datacore",1],["dec","Rescataste a alguien que pedía ayuda por radio."]]},
+    ko:{t:"Era un cebo: saqueadores con la radio de un muerto.",o:[["time",4],["hp",-10],["san",-4],["fight"]]}},
+   {l:"Apagar la radio",tip:"Tu cordura sufre un poco.",ok:{t:"El silencio es peor.",o:[["san",-3]]}}]},
+ ladronzuela:{t:"La ladronzuela",due:4,once:true,
+  spawn:w=>w.day>=5&&!w.mem.c_ladronzuela?{loc:"city"}:null,
+  text:()=>"Una niña te ha vaciado el bolsillo y huye entre los escombros. Puedes alcanzarla. Está flaca como un perro.",
+  changed:"",failTxt:"La niña desaparece entre las ruinas.",failOps:[],
+  opts:[
+   {l:"Darle una ración",tip:"Cuesta 1 ración. Cordura +4. Te recordará.",need:{item:{ration:1}},
+    ok:{t:"Come sin mirarte. Luego te devuelve lo que había cogido.",o:[["san",4],["sched",8,"thanks",{txt:"La niña a la que diste de comer te deja un paquete en la puerta.",ops:[["item","datacore",1],["scrap",30]]}],["dec","Diste de comer a una niña ladrona."]]}},
+   {l:"Perseguirla y recuperar tu chatarra",tip:"Prueba de Agilidad (dif. 8). Éxito: recuperas +25⚙. Fallo: te cortas.",chk:{s:"AGI",dc:8},
+    ok:{t:"La alcanzas en un callejón. Te mira con odio y te devuelve el dinero.",o:[["scrap",25],["san",-2]]},
+    ko:{t:"Se cuela por un hueco donde no cabes. Te cortas con un cristal.",o:[["hp",-6]]}},
+   {l:"Dejarla ir",tip:"No pasa nada.",ok:{t:"Que se quede con ello.",o:[["scrap",-10]]}}]}
+});
+/* marca de «una sola vez»: se pone al aparecer el caso (el historial de casos se purga a los 14 días) */
+const _cd=G.caseDay;
+G.caseDay=function(){_cd.call(this);const w=this.W();w.mem||={};(w.cases||[]).forEach(c=>{if(ONCE.includes(c.key))w.mem["c_"+c.key]=1})};
+})();
+</script>
+<script>
+/* ===== FASE 3 · HISTORIAL DE REPUTACIÓN (por qué cambió cada número) =====
+   w.mem.repLog = [{d,f,n,why}] (últimas 40). Compara w.factions con la última foto (w.mem.repLast) alrededor de
+   las acciones que cambian reputación; lo que no se atribuye a ninguna acción conocida queda como «Otros». */
+(function(){
+const G=Game,FNm=id=>(DB.factions.find(f=>f.id===id)||{}).name||id;
+G.repTrack=function(why){
+ const w=this.W();w.mem||={};const cur=w.factions||{},last=w.mem.repLast;
+ if(!last){w.mem.repLast={...cur};return}
+ const log=w.mem.repLog||=[];
+ for(const id of Object.keys(cur)){const d=(cur[id]||0)-(last[id]||0);if(d)log.unshift({d:w.day,f:id,n:d,why})}
+ w.mem.repLog=log.slice(0,40);w.mem.repLast={...cur};
+};
+function wrap(name,whyFn){const o=G[name];if(typeof o!=="function")return;
+ G[name]=function(...a){let why;try{this.repTrack("Otros")}catch(e){}
+  try{why=whyFn.apply(this,a)}catch(e){why=name}
+  const r=o.apply(this,a);try{this.repTrack(why)}catch(e){}return r}}
+wrap("caseChoose",function(id,i){const w=this.W(),c=w.cases.find(x=>x.id===id),d=c&&G.CASES[c.key],o=d&&d.opts[i];return d?`Caso «${d.t}»: ${o?o.l:""}`:"Caso"});
+wrap("factionAction",function(id,act){return ({negotiate:"Negociación",contract:"Contrato aceptado",intel:"Información"})[act]||("Acción de facción: "+act)});
+wrap("resolveEvent",function(){const e=this.rev;return e?`Evento «${e.title}»`:"Evento"});
+wrap("decisionLate",function(){return "Consecuencia tardía de tus decisiones"});
+wrap("bribeGate",function(id){const l=DB.locations.find(x=>x.id===id);return "Soborno para entrar en "+(l?l.name:id)});
+wrap("dipMediate",function(a,b){return `Mediación entre ${FNm(a)} y ${FNm(b)}`});
+wrap("dayTick",function(){return "Paso del tiempo"});
+const _fv=G.factionView;
+G.factionView=function(){const h=_fv.apply(this,arguments);if(this.tab!=="factions")return h;
+ let log=[];try{this.repTrack("Otros");log=(this.W().mem.repLog||[]).slice(0,12)}catch(e){}
+ const rows=log.length?log.map(x=>`<p class="text-[10px] border-l border-emerald-900 pl-2 my-1"><span class="text-slate-500">Día ${x.d}</span> · <b>${esc(FNm(x.f))}</b> <span class="${x.n>0?"text-emerald-300":"text-red-400"}">${x.n>0?"+":""}${x.n}</span> <span class="text-slate-400">· ${esc(x.why)}</span></p>`).join(""):`<p class="text-[10px] text-slate-500">Aún no ha cambiado ninguna reputación.</p>`;
+ return h+`<section class="panel p-4 mt-3"><h2 class="font-display text-2xl text-amber-300">POR QUÉ CAMBIÓ TU REPUTACIÓN</h2><p class="text-[10px] text-slate-400 mb-2">Últimos cambios y la decisión que los causó.</p>${rows}</section>`};
+})();
+</script>
+<script>
+/* ===== FASE 4 · ESTABILIZACIÓN DEL MUNDO =====
+   Antes el peligro de las regiones solo subía (escaramuzas +4) y tras ~100 días todo el mapa quedaba en 80-95;
+   y la prosperidad se pegaba a 0 o a 100. Ahora cada región tiene un peligro base (r.base) al que vuelve poco a poco,
+   y la prosperidad tiende a 50. Las decisiones permanentes («danger» de los casos) mueven también la base. */
+(function(){
+const G=Game,cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+const baseOf=(id)=>{const l=DB.locations.find(x=>x.id===id);return cl((l?l.level:1)*5+18,5,95)};
+G.worldBalanceDay=function(){
+ const w=this.W();
+ for(const id of Object.keys(w.regions||{})){const r=w.regions[id],l=DB.locations.find(x=>x.id===id);if(!r||(l&&l.safe))continue;
+  if(r.base==null)r.base=baseOf(id);
+  const st=this.rgGet(id);if(st&&st.k==="asedio")continue;
+  const gap=(r.danger||0)-r.base;if(gap>0&&Math.random()<.85)r.danger=Math.max(r.base,r.danger-(gap>20?2:1))}
+ const P=(w.mem&&w.mem.prosperity)||{};
+ for(const id of Object.keys(P)){const v=P[id];if(Math.random()<.5)P[id]=cl(v>50?v-1:v<50?v+1:v,0,100)}
+};
+const _co=G.caseOps;
+G.caseOps=function(ops,c){const r=_co.apply(this,arguments);
+ try{const w=this.W();for(const o0 of ops||[]){if(o0[0]!=="danger")continue;const id=o0[1]==="@"?c.loc:o0[1],rg=w.regions[id];if(rg){if(rg.base==null)rg.base=baseOf(id);rg.base=cl(rg.base+o0[2],5,95)}}}catch(e){}
+ return r};
+const _dt=G.dayTick;
+G.dayTick=function(){_dt.apply(this,arguments);try{this.worldBalanceDay()}catch(e){}};
+})();
+</script>
+<script>
+/* ===== FASE 5 · MUNDO COMPARTIDO (cliente) =====
+   Se conecta por WebSocket al servidor de Ashfal. El servidor es la autoridad: aquí solo se mandan acciones y se pinta el estado que devuelve.
+   No se activa nunca solo: hay que pulsar «🌍 Mundo compartido» en la pantalla de inicio. El modo normal y el online P2P no cambian. */
+(function(){
+if(window.__ASHFAL_SERVER__)return;
+const G=Game,Z=G.Zone,SH=G.SHARED={on:false,ws:null,url:null,queue:Promise.resolve(),pending:new Map(),id:0,alloc:{FUE:0,PER:0,AGI:0,ING:0,SUE:0},engaging:false};
+const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ERR={"no-permitido":"Acción no permitida.","args":"Acción no válida.","en-combate":"No puedes hacer eso en combate.","sin-combate":"No estás en combate.","muerto":"Tu personaje ha muerto.","no-lo-tienes":"No tienes ese objeto.","demasiado-rapido":"Vas demasiado rápido.","servidor-lleno":"El servidor está lleno.","token-invalido":"Tu sesión de cuenta no es válida: vuelve a iniciar sesión.","auth-requerida":"Este servidor exige iniciar sesión con tu cuenta (botón de cuenta).","auth-no-configurada":"El servidor no tiene cuentas configuradas.","ya-existe":"Ya tienes un personaje.","interno":"Error del servidor.","sin-personaje":"Aún no tienes personaje."};
+const defUrl=()=>/^https?:$/.test(location.protocol)?((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws"):"";
+
+/* ---------- pantalla de conexión ---------- */
+G.openShared=function(){
+  const url=LS("ashfal_sh_url")||defUrl(),name=LS("ashfal_sh_name")||"";
+  this.modal(`<div class="text-[10px] text-amber-400">SERVIDOR</div><h2 class="font-display text-2xl">🌍 MUNDO COMPARTIDO</h2>
+   <p class="text-xs text-slate-400 mt-2">Un mundo persistente para todos: el mismo reloj, regiones, mercado, jefes y reputación. Tu personaje vive en el servidor.</p>
+   <label class="text-xs block mt-3">Dirección del servidor<input id="shUrl" class="mt-1 p-2 w-full" placeholder="wss://tu-servidor.onrender.com/ws" value="${esc(url)}"></label>
+   <label class="text-xs block mt-2">Tu nombre<input id="shName" class="mt-1 p-2 w-full" maxlength="24" value="${esc(name)}"></label>
+   <div class="flex gap-2 mt-4"><button class="action gold" onclick="Game.connectShared()">Conectar</button><button class="action" onclick="Game.closeModal()">Cancelar</button></div><p id="shMsg" class="text-[10px] text-amber-300 mt-2"></p>`);
+};
+G.connectShared=function(){
+  const url=(document.getElementById("shUrl").value||"").trim(),name=(document.getElementById("shName").value||"").trim()||"Superviviente",msg=document.getElementById("shMsg");
+  if(!/^wss?:\/\/[^\s]+$/.test(url)){msg.textContent="La dirección debe empezar por ws:// o wss://";return}
+  LS("ashfal_sh_url",url);LS("ashfal_sh_name",name);msg.textContent="Conectando…";connect(url,name,true)
+};
+function connect(url,name,first){
+  let ws;try{ws=new WebSocket(url)}catch(e){G.toast("No se pudo abrir la conexión.");return}
+  SH.ws=ws;SH.url=url;SH.name=name;
+  ws.onopen=async()=>{SH.tries=0;let idToken;try{const u=window.ashfalAuth&&window.ashfalAuth.user;if(u)idToken=await u.getIdToken()}catch(e){}send({t:"hello",name,token:idToken?undefined:(LS("ashfal_sh_tok::"+url)||undefined),idToken})};
+  ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch{return}onMsg(m)};
+  ws.onerror=()=>{const el=document.getElementById("shMsg");if(el&&first)el.textContent="No se pudo conectar. ¿Está el servidor encendido?"};
+  ws.onclose=()=>{if(SH.ws!==ws)return;SH.pending.forEach(f=>f({ok:false,err:"cerrado"}));SH.pending.clear();
+    if(SH.on){SH.tries=(SH.tries||0)+1;if(SH.tries<=6){G.toast("Conexión perdida. Reintentando…");setTimeout(()=>connect(url,name,false),Math.min(8000,1000*SH.tries))}else G.toast("Sin conexión con el servidor. Recarga la página.")}}
+}
+const send=o=>{if(SH.ws&&SH.ws.readyState===1)SH.ws.send(JSON.stringify(o))};
+
+/* ---------- mensajes del servidor ---------- */
+function onMsg(m){
+  if(m.t==="welcome"){
+    if(m.token)LS("ashfal_sh_tok::"+SH.url,m.token);
+    SH.uid=m.uid;SH.allowed=m.allowed||[];SH.hourMs=m.hourMs;
+    if(m.hasChar&&m.state){enter(m.state,m.shared)}else{G.closeModal();showCreate()}
+  }else if(m.t==="state"){enter(m.state)}
+  else if(m.t==="result"){const f=SH.pending.get(m.id);if(f){SH.pending.delete(m.id);f(m)}}
+  else if(m.t==="shared"){if(G.state&&SH.on){Object.assign(G.state.world,m.shared);G.render();G.updateHeader()}}
+  else if(m.t==="clock"){if(G.state&&SH.on){G.state.world.day=m.day;G.state.world.hour=m.hour;G.updateHeader();if(m.rolled)G.render()}}
+  else if(m.t==="error"){G.toast(ERR[m.err]||("Error: "+m.err))}
+}
+
+/* ---------- creación de personaje ---------- */
+function showCreate(){
+  const cls=Object.entries(DB.classes).map(([k,v])=>`<option value="${k}">${esc(v.name)}</option>`).join(""),
+        org=Object.entries(DB.origins).map(([k,v])=>`<option value="${k}">${esc(v.name)}</option>`).join("");
+  SH.alloc={FUE:0,PER:0,AGI:0,ING:0,SUE:0};
+  G.modal(`<div class="text-[10px] text-amber-400">NUEVO SUPERVIVIENTE</div><h2 class="font-display text-2xl">Crea tu personaje</h2>
+   <label class="text-xs block mt-2">Nombre<input id="shcName" class="mt-1 p-2 w-full" maxlength="24" value="${esc(SH.name||"")}"></label>
+   <label class="text-xs block mt-2">Clase<select id="shcClass" class="mt-1 p-2 w-full">${cls}</select></label>
+   <label class="text-xs block mt-2">Origen<select id="shcOrigin" class="mt-1 p-2 w-full">${org}</select></label>
+   <label class="text-xs block mt-2">Dificultad<select id="shcDiff" class="mt-1 p-2 w-full"><option value="normal">Normal — un rescate</option><option value="hard">Difícil — una sola vida</option><option value="survivor">Superviviente — una sola vida, enemigos brutales</option></select></label>
+   <div class="mt-3 text-xs">Atributos · puntos libres: <b id="shcLeft"></b></div><div id="shcStats" class="grid grid-cols-5 gap-1 mt-1 text-center text-[10px]"></div>
+   <div class="flex gap-2 mt-4"><button class="action gold" onclick="Game.sharedCreate()">Empezar</button></div>`);
+  G.shAllocDraw();
+}
+const NAMES={FUE:"Fuerza",PER:"Percepción",AGI:"Agilidad",ING:"Ingenio",SUE:"Suerte"};
+G.shAllocDraw=function(){const pts=G.allocPts||10,used=Object.values(SH.alloc).reduce((a,b)=>a+b,0),l=document.getElementById("shcLeft"),b=document.getElementById("shcStats");if(!l||!b)return;
+  l.textContent=pts-used;b.innerHTML=Object.keys(SH.alloc).map(k=>`<div><div>${NAMES[k]}</div><b>${1+SH.alloc[k]}</b><div><button class="action" onclick="Game.shAlloc('${k}',-1)">−</button><button class="action" onclick="Game.shAlloc('${k}',1)">+</button></div></div>`).join("")};
+G.shAlloc=function(k,d){const pts=G.allocPts||10,used=Object.values(SH.alloc).reduce((a,b)=>a+b,0);if(d>0&&used>=pts)return;if(d<0&&SH.alloc[k]<=0)return;SH.alloc[k]+=d;G.shAllocDraw()};
+G.sharedCreate=function(){
+  const v=id=>document.getElementById(id).value;
+  send({t:"create",opts:{name:v("shcName")||"Superviviente",classKey:v("shcClass"),origin:v("shcOrigin"),difficulty:v("shcDiff"),alloc:SH.alloc}});
+};
+
+/* ---------- entrar en la partida y aplicar estado ---------- */
+function enter(state,shared){
+  G.closeModal();
+  if(!SH.on){install()}
+  G.state=G.validate(state);if(shared)Object.assign(G.state.world,shared);G.logLines=[];
+  Z.locId=null;Z.zone=null;Z.engaged=null;Z.atExit=false;
+  G.enter();G.updateHeader();
+  G.toast("🌍 Conectado al mundo compartido.");
+}
+function apply(res,after){
+  const prev=G.state&&G.state.world&&G.state.world.loc;
+  if(res.state){G.state=G.validate(res.state)}
+  if(G.state&&G.state.world&&G.state.world.loc!==prev){Z.atExit=false;Z.locId=null;if(!G.state.combat)G.tab="zona"}
+  G.render();G.updateHeader();
+  for(const [k,a] of res.out||[]){if(k==="toast")G.toast(a);else if(k==="log")G.log(a);else if(k==="modal")G.modal(a);else if(k==="closeModal")G.closeModal()}
+  if(res.err&&res.ok===false&&res.err!=="cerrado")G.toast(ERR[res.err]||("Error: "+res.err));
+  if(after)after(res);
+}
+function rpc(m,a,after){
+  SH.queue=SH.queue.then(()=>new Promise(done=>{
+    if(!SH.ws||SH.ws.readyState!==1){G.toast("Sin conexión con el servidor.");return done()}
+    const id=++SH.id;let fin=false;const end=r=>{if(fin)return;fin=true;clearTimeout(t);apply(r,after);done()};
+    const t=setTimeout(()=>{SH.pending.delete(id);end({ok:false,err:"cerrado"})},10000);
+    SH.pending.set(id,end);send({t:"call",id,m,a});
+  }));
+}
+function install(){
+  SH.on=true;
+  const SKIP={engage:1,lootTake:1};
+  for(const m of SH.allowed){if(SKIP[m])continue;G[m]=function(...a){
+    a=a.filter(x=>x===null||["number","string","boolean"].includes(typeof x));
+    if(m==="flee"){rpc(m,a,()=>{if(Z.engaged&&!G.state.combat)Z.fled=true});return}
+    rpc(m,a)}}
+  G.autosave=G.save=G.saveSlot=function(){};
+  G.returnTitle=function(){location.reload()};
+  Z.engage=function(e){
+    if(SH.engaging||G.state.combat)return;SH.engaging=true;Z.keys={};Z.path=null;Z.open=null;
+    try{Z.renderPanel&&Z.renderPanel()}catch(_){}
+    rpc("engage",[String(e.eid||""),Math.min(3,Math.max(1,e.grp|0||1)),e.k|0],res=>{SH.engaging=false;if(G.state.combat){Z.engaged=e}else{e.stun=3;Z.engaged=null}});
+  };
+  Z.take=function(idx){if(Z.open!=null)rpc("lootTake",[Z.open,idx|0],()=>{try{Z.renderPanel()}catch(_){}})};
+  Z.takeAll=function(){if(Z.open!=null)rpc("lootTake",[Z.open,"all"],()=>{try{Z.renderPanel()}catch(_){}})};
+  SH.hb=setInterval(()=>send({t:"ping"}),25000);
+}
+/* botón en la pantalla de inicio, junto a «Online» */
+const b=document.getElementById("onlineBtn");
+if(b&&!document.getElementById("sharedBtn")){const n=b.cloneNode(true);n.id="sharedBtn";n.textContent="🌍 Mundo compartido";n.setAttribute("onclick","Game.openShared()");b.parentNode.insertBefore(n,b.nextSibling)}
 })();
 </script>
 <script type="module">
@@ -7076,6 +7397,22 @@ const G=Game;let depth=0;
    if(name==="beginCombat"&&now)this.render(); /* dibuja escoltas y avatares iniciales */
    if(before||now)this.autosave();
   }
+  return r;
+ };
+});
+})();
+</script>
+<script>
+/* ===== Vender la última unidad borra su desgaste guardado ===== */
+(function(){
+const G=Game;
+["sellItem","sellGear","sellAllGear"].forEach(name=>{
+ const orig=G[name];if(typeof orig!=="function")return;
+ G[name]=function(){
+  const before=Object.assign({},this.state.player.inv);
+  const r=orig.apply(this,arguments);
+  const p=this.state.player;
+  for(const id in before)if(before[id]>0&&!p.inv[id]&&id!==p.weapon&&id!==p.armor){if(p.wpn)delete p.wpn[id];if(p.arm)delete p.arm[id]}
   return r;
  };
 });
